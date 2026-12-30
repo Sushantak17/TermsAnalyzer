@@ -11,7 +11,42 @@ TermsAnalyzer automatically reads ToS/Privacy Policy documents, identifies poten
 
 ---
 
-## How It Works
+[**Try the live demo**](https://sushantak17.github.io/TermsAnalyzer/) · [CI/CD runs](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) · [Browser models](https://github.com/Sushantak17/TermsAnalyzer/releases/tag/browser-models-v1)
+
+[![Test and deploy](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml)
+
+## Public demo
+
+Choose **View sample report** for an instant, saved five-clause example. Edit the text and click **Analyze Document** to run fresh predictions. Text and PDFs stay on your device. URL import contacts the requested site directly and requires an HTTPS page that allows cross-origin access. Paste the text if the site blocks the request.
+
+GitHub Pages serves a static React build. A Web Worker runs the quantized Legal-BERT classifier and MiniLM encoder with ONNX Runtime Web. The worker compares normalized embeddings against the exported FAISS vectors using dot products. There is no server to wake or API key to configure. The first analysis can download about 150 MB. Use a current browser with WebAssembly SIMD and Intl.Segmenter. Devices with limited memory may struggle.
+
+The demo handles English text up to 100,000 characters and text PDFs up to 20 MB. It filters short fragments and evaluates up to 256 tokens per clause. Browser sentence splitting and estimated Flesch scores differ from spaCy and textstat. Reference matches are illustrative and may be outdated. Always check the source document.
+
+### Model validation
+
+On the same 980 held-out, pre-segmented examples, the original classifier scored 84.1% accuracy and 0.822 macro F1. The 8-bit ONNX export scored 85.1% and 0.833 respectively in local ONNX Runtime. Class labels agreed on 95.1% of examples. These measurements exclude extraction, segmentation and retrieval.
+
+### Deployment and rollback
+
+[GitHub Actions](.github/workflows/pages.yml) runs on pull requests and pushes to main. It checks lint, unit tests and Python syntax, downloads the versioned model archive, verifies its SHA-256, builds the Pages site and exercises real inference and PDF handling in headless browsers. Only successful main builds can publish. The deployment job checks the live revision against the tested commit. Manual runs are available under Actions. To roll back, revert the affected commits on main and let the same checks redeploy the previous code.
+
+Keep the repository public, Pages enabled with GitHub Actions as its source, and the pinned model release available. No external hosting credentials are required. To replace the model, use [the export script](scripts/export_browser.py) with the trained checkpoint, FAISS index, ONNX and ONNX Runtime installed. Package the six output files, create a new release and update the URL and digest in [fetch-models.sh](scripts/fetch-models.sh). Regenerate the sample report when changing models.
+
+### Preview the public build locally
+
+```bash
+./scripts/fetch-models.sh
+cd frontend
+npm ci
+npm test
+npm run build:pages
+npx playwright install chromium
+npm run test:e2e -- --project=chromium
+npm run preview -- --base=/TermsAnalyzer/
+```
+
+## Local FastAPI pipeline
 
 ```
 Input (URL / Text / PDF)
@@ -39,8 +74,9 @@ Color-Coded Results + Export
 
 ```bash
 # clone and enter project
-git clone https://github.com/yourusername/termsanalyzer.git
-cd termsanalyzer
+git clone https://github.com/Sushantak17/TermsAnalyzer.git
+cd TermsAnalyzer
+(cd frontend && npm ci)
 
 # create virtual environment
 python3 -m venv venv
@@ -78,7 +114,7 @@ python backend/data/build_rag_index.py
 
 # option 2: start manually
 # terminal 1 — backend
-uvicorn server:app --reload --port 8000
+uvicorn --app-dir backend server:app --reload --port 8000
 
 # terminal 2 — frontend
 cd frontend && npm run dev
@@ -90,7 +126,7 @@ Open `http://localhost:5173` — paste a ToS URL, upload a PDF, or paste text di
 
 Analyze any ToS/Privacy Policy page directly in Chrome:
 
-1. Start the backend: `uvicorn server:app --port 8000`
+1. Start the backend: `uvicorn --app-dir backend server:app --port 8000`
 2. Go to `chrome://extensions` → enable **Developer mode**
 3. Click **Load unpacked** → select the `extension/` folder
 4. Navigate to any ToS page and click the TermsAnalyzer icon
@@ -102,7 +138,6 @@ Features: risk classification, RAG explanations, clause filtering, and in-page h
 
 ## Evaluation
 
-### Model Comparison (3-epoch, validation set)
 ### Model Comparison (3-epoch, validation set)
 
 | Metric | Legal-BERT | BERT-base | DistilBERT |

@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { Type, Globe, FileUp, ArrowRight } from "lucide-react";
 
+const pages = import.meta.env.MODE === "pages";
 const TABS = [
   { id: "text", label: "Paste Text", icon: Type },
   { id: "url", label: "Enter URL", icon: Globe },
@@ -33,6 +34,17 @@ export default function InputPanel({ onAnalyze, loading }) {
         Analyze a Document
       </div>
 
+      {pages && (
+        <div className="sample-row">
+          <span>First visit? Explore a saved analysis without downloading the models.</span>
+          <button disabled={loading} onClick={async () => {
+            const sample = (await import("../browser/sample.json")).default;
+            setActiveTab("text");
+            setText(sample.raw_text);
+            onAnalyze("sample");
+          }}>View sample report</button>
+        </div>
+      )}
       <div className="input-tabs">
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -97,6 +109,13 @@ export default function InputPanel({ onAnalyze, loading }) {
           </div>
         )}
 
+        {pages && (
+          <p className="analysis-note">
+            {activeTab === "url"
+              ? "Only HTTPS pages that allow browser access can be imported. If blocked, paste the text instead."
+              : "Analysis runs on your device. The first analysis downloads up to 150 MB of model and runtime files."}
+          </p>
+        )}
         <button
           className={`btn-primary ${!canSubmit || loading ? "disabled" : ""}`}
           onClick={handleSubmit}

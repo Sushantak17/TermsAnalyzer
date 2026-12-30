@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { BarChart3, FileText, List, Download, Eye } from "lucide-react";
+import { BarChart3, List, Download, Eye } from "lucide-react";
 import RiskBanner from "./RiskBanner";
 import StatGrid from "./StatGrid";
 import DonutChart from "./DonutChart";
@@ -30,6 +30,7 @@ export default function AnalysisResults({ data }) {
 
   return (
     <div ref={ref} className="results fade-up">
+      {data.sample && <p className="analysis-note">Saved sample report · Edit the text above and select Analyze Document to run the model.</p>}
       <div className="results-tabs">
         {TABS.map((tab) => {
           const Icon = tab.Icon;

@@ -20,3 +20,7 @@ build/
 
 # Reports
 report/
+# Browser inference assets (distributed via GitHub Releases)
+frontend/public/models/
+frontend/test-results/
+frontend/playwright-report/

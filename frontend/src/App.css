@@ -770,3 +770,31 @@ body {
   .results-tabs { flex-wrap: wrap; }
   .results-tab { font-size: 0.76rem; padding: 10px 12px; }
 }
+
+.sample-row, .analysis-note {
+  color: var(--text-secondary);
+  font-size: .85rem;
+  line-height: 1.5;
+}
+
+.sample-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: 1.2rem;
+}
+
+.sample-row button {
+  cursor: pointer;
+  color: var(--cyan-light);
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.results > .analysis-note { margin-bottom: 1rem; }

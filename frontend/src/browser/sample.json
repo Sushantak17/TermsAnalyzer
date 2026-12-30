@@ -1,0 +1,149 @@
+{
+  "raw_text": "You can download a copy of your personal data at any time. We may change these terms at any time without notice to you. We reserve the right to terminate your account at any time without prior notice or explanation. All disputes shall be resolved exclusively by binding arbitration in California. You can contact our support team to correct inaccurate account information.",
+  "clauses": [
+    {
+      "clause": "You can download a copy of your personal data at any time.",
+      "label": "fair",
+      "risk_score": 1,
+      "confidence": 0.993,
+      "category": "General",
+      "explanations": []
+    },
+    {
+      "clause": "We may change these terms at any time without notice to you.",
+      "label": "potentially_unfair",
+      "risk_score": 3,
+      "confidence": 0.972,
+      "category": "Terms Changes",
+      "explanations": [
+        {
+          "company": "Snapchat",
+          "category": "Terms Changes",
+          "explanation": "The company can modify the agreement unilaterally without notifying users",
+          "clause_text": "The service may change the terms at any time without notice",
+          "classification": "blocker",
+          "similar_clause": "The service may change the terms at any time without notice",
+          "similarity": 0.6762500181829112
+        },
+        {
+          "company": "Mozilla Firefox",
+          "category": "Terms Changes",
+          "explanation": "Users are given adequate time to review changes before they take effect",
+          "clause_text": "We will notify you 30 days in advance before making changes to the terms",
+          "classification": "good",
+          "similar_clause": "We will notify you 30 days in advance before making changes to the terms",
+          "similarity": 0.6542523811284913
+        },
+        {
+          "company": "Spotify",
+          "category": "Terms Changes",
+          "explanation": "Spotify may change terms with vague notification promises.",
+          "clause_text": "We may make changes to these Terms from time to time. If we make material changes, we will provide you with notice as appropriate.",
+          "classification": "bad",
+          "similar_clause": "We may make changes to these Terms from time to time. If we make material changes, we will provide you with notice as appropriate.",
+          "similarity": 0.6446272717457573
+        }
+      ]
+    },
+    {
+      "clause": "We reserve the right to terminate your account at any time without prior notice or explanation.",
+      "label": "potentially_unfair",
+      "risk_score": 3,
+      "confidence": 0.936,
+      "category": "Account Suspension",
+      "explanations": [
+        {
+          "company": "Twitter",
+          "category": "Account Suspension",
+          "explanation": "The service can terminate accounts unilaterally, potentially losing all user data",
+          "clause_text": "Your account can be deleted at any time without prior notice or explanation",
+          "classification": "blocker",
+          "similar_clause": "Your account can be deleted at any time without prior notice or explanation",
+          "similarity": 0.6875317363341018
+        },
+        {
+          "company": "Discord",
+          "category": "Account Suspension",
+          "explanation": "Discord can delete servers and accounts without warning or appeal process.",
+          "clause_text": "We may remove content or disable accounts that we believe violate our terms. We are not obligated to provide prior notice.",
+          "classification": "bad",
+          "similar_clause": "We may remove content or disable accounts that we believe violate our terms. We are not obligated to provide prior notice.",
+          "similarity": 0.627006520598856
+        },
+        {
+          "company": "Google",
+          "category": "Account Suspension",
+          "explanation": "Google can suspend accounts based on suspected misconduct without proof.",
+          "clause_text": "Google may suspend or terminate your access to Services if you fail to comply with these terms, or if we are investigating suspected misconduct.",
+          "classification": "bad",
+          "similar_clause": "Google may suspend or terminate your access to Services if you fail to comply with these terms, or if we are investigating suspected misconduct.",
+          "similarity": 0.5807303884021386
+        }
+      ]
+    },
+    {
+      "clause": "All disputes shall be resolved exclusively by binding arbitration in California.",
+      "label": "unfair",
+      "risk_score": 5,
+      "confidence": 0.564,
+      "category": "Arbitration",
+      "explanations": [
+        {
+          "company": "Amazon",
+          "category": "Arbitration",
+          "explanation": "Amazon requires binding arbitration, preventing users from going to court.",
+          "clause_text": "Any dispute or claim arising from or relating to this agreement shall be resolved by binding arbitration, rather than in court.",
+          "classification": "bad",
+          "similar_clause": "Any dispute or claim arising from or relating to this agreement shall be resolved by binding arbitration, rather than in court.",
+          "similarity": 0.6396476803245286
+        },
+        {
+          "company": "DoorDash",
+          "category": "Arbitration",
+          "explanation": "DoorDash forces arbitration and waives jury trial rights.",
+          "clause_text": "All disputes between you and DoorDash shall be resolved through individual arbitration. You waive your right to a jury trial.",
+          "classification": "bad",
+          "similar_clause": "All disputes between you and DoorDash shall be resolved through individual arbitration. You waive your right to a jury trial.",
+          "similarity": 0.5343366486030643
+        },
+        {
+          "company": "Amazon",
+          "category": "Arbitration",
+          "explanation": "Users cannot join class actions and must resolve disputes through binding arbitration",
+          "clause_text": "You waive your right to a class action lawsuit",
+          "classification": "blocker",
+          "similar_clause": "You waive your right to a class action lawsuit",
+          "similarity": 0.5196256467353455
+        }
+      ]
+    },
+    {
+      "clause": "You can contact our support team to correct inaccurate account information.",
+      "label": "fair",
+      "risk_score": 1,
+      "confidence": 0.991,
+      "category": "General",
+      "explanations": []
+    }
+  ],
+  "summary": {
+    "breakdown": {
+      "fair": 2,
+      "potentially_unfair": 2,
+      "unfair": 1
+    },
+    "overall_risk": "High Risk",
+    "average_risk_score": 2.6,
+    "total_clauses": 5
+  },
+  "summary_text": "The model flagged 3 of 5 clauses for review. Related topics include Terms Changes, Account Suspension, Arbitration. Average risk score: 2.6/5. Review the original wording before making a decision.",
+  "readability": {
+    "grade_level": 9,
+    "reading_ease": 52.3,
+    "level": "Moderate",
+    "description": "High school reading level",
+    "word_count": 62,
+    "sentence_count": 5
+  },
+  "sample": true
+}

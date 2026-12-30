@@ -7,21 +7,19 @@ const LABELS = {
 export default function HighlightedDoc({ rawText, clauses }) {
   if (!rawText) return null;
 
-  const risky = clauses
-    .filter((c) => c.label !== "fair")
-    .sort((a, b) => b.clause.length - a.clause.length);
-
-  let highlighted = rawText;
-  for (const r of risky) {
-    if (highlighted.includes(r.clause)) {
-      highlighted = highlighted.replace(
-        r.clause,
-        `<mark class="hl-${r.label}" title="${LABELS[r.label] || r.label}">${r.clause}</mark>`
-      );
-    }
+  // Treat imported content as plain text, including any embedded HTML.
+  const highlighted = [];
+  let cursor = 0;
+  for (const item of clauses) {
+    const start = rawText.indexOf(item.clause, cursor);
+    if (start < 0) continue;
+    highlighted.push(rawText.slice(cursor, start));
+    highlighted.push(item.label === "fair" ? item.clause : (
+      <mark key={start} className={`hl-${item.label}`} title={LABELS[item.label]}>{item.clause}</mark>
+    ));
+    cursor = start + item.clause.length;
   }
-
-  highlighted = highlighted.replace(/\n/g, "<br/>");
+  highlighted.push(rawText.slice(cursor));
 
   return (
     <div className="card fade-up">
@@ -29,10 +27,7 @@ export default function HighlightedDoc({ rawText, clauses }) {
         <span className="section-icon"><HighlightIcon /></span>
         Document Highlighting
       </div>
-      <div
-        className="highlight-box"
-        dangerouslySetInnerHTML={{ __html: highlighted }}
-      />
+      <div className="highlight-box" style={{ whiteSpace: "pre-wrap" }}>{highlighted}</div>
     </div>
   );
 }

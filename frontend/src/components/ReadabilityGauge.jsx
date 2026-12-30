@@ -5,10 +5,10 @@ export default function ReadabilityGauge({ readability }) {
   const [animated, setAnimated] = useState(false);
   const grade = readability.grade_level || 0;
   const maxGrade = 20;
-  const pct = Math.min(grade / maxGrade, 1.0);
+  const pct = Math.max(0, Math.min(grade / maxGrade, 1.0));
   const circumference = 2 * Math.PI * 28;
   const dashLen = pct * circumference;
-  const barPct = Math.min(readability.reading_ease || 0, 100);
+  const barPct = Math.max(0, Math.min(readability.reading_ease || 0, 100));
 
   useEffect(() => {
     const t = setTimeout(() => setAnimated(true), 300);

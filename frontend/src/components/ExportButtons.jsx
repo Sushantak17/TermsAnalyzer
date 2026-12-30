@@ -1,22 +1,23 @@
+import { useState } from "react";
 import { FileDown } from "lucide-react";
-
-const API = "http://localhost:8000/api";
+import { downloadPdfReport } from "../api/analyze";
 
 export default function ExportButtons({ data }) {
+  const [error, setError] = useState("");
   async function downloadPdf() {
-    const resp = await fetch(`${API}/report/pdf`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (!resp.ok) return;
-    const blob = await resp.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "termsanalyzer_report.pdf";
-    a.click();
-    URL.revokeObjectURL(url);
+    setError("");
+    try {
+      const blob = import.meta.env.MODE === "pages"
+        ? (await import("../browser/pdf")).createReport(data)
+        : await downloadPdfReport(data);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "termsanalyzer_report.pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch {
+      setError("Could not generate your PDF. Please try again.");
+    }
   }
 
   return (
@@ -25,6 +26,7 @@ export default function ExportButtons({ data }) {
         <FileDown size={18} />
         Download PDF Report
       </button>
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }

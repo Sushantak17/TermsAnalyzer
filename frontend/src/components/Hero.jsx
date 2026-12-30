@@ -12,8 +12,8 @@ export default function Hero() {
         <span className="hero-grad">Terms</span>Analyzer
       </h1>
       <p className="hero-desc">
-        Instantly analyze Terms of Service &amp; Privacy Policies.
-        Our AI reads the fine print so you don't have to.
+        Check terms of service and privacy policies for risky clauses.
+        See related examples and download a report.
       </p>
       <div className="hero-chips">
         <span className="chip"><ScanSearch size={14} /> RAG Explanations</span>
