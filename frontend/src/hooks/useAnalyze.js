@@ -14,7 +14,7 @@ export function useAnalyze() {
     setStep("Analyzing document");
     try {
       if (type === "sample") {
-        setData((await import("../browser/sample.json")).default);
+        setData(input);
       } else if (import.meta.env.MODE === "pages") {
         const { analyze } = await import("../browser/client");
         setData(await analyze(type, input, setStep));

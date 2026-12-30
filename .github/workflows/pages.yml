@@ -12,7 +12,10 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: verify-${{ github.ref }}
+      cancel-in-progress: true
     timeout-minutes: 15
     defaults:
       run:
@@ -34,8 +37,8 @@ jobs:
       - name: Download and verify browser models
         run: ../scripts/fetch-models.sh
       - run: npm run build:pages
-      - run: npx playwright install --with-deps chromium firefox
-      - run: npm run test:e2e -- --project=chromium --project=firefox
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
       - name: Record tested commit
         run: echo "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -46,7 +49,7 @@ jobs:
   deploy:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     concurrency:
       group: github-pages

@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import { Type, Globe, FileUp, ArrowRight } from "lucide-react";
 
+import sample from "../browser/sample.json";
+
 const pages = import.meta.env.MODE === "pages";
 const TABS = [
   { id: "text", label: "Paste Text", icon: Type },
@@ -37,11 +39,10 @@ export default function InputPanel({ onAnalyze, loading }) {
       {pages && (
         <div className="sample-row">
           <span>First visit? Explore a saved analysis without downloading the models.</span>
-          <button disabled={loading} onClick={async () => {
-            const sample = (await import("../browser/sample.json")).default;
+          <button disabled={loading} onClick={() => {
             setActiveTab("text");
             setText(sample.raw_text);
-            onAnalyze("sample");
+            onAnalyze("sample", sample);
           }}>View sample report</button>
         </div>
       )}

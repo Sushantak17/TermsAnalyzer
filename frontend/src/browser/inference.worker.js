@@ -8,17 +8,39 @@ ort.env.wasm.numThreads = 1;
 const progress = message => self.postMessage({ message });
 const loaded = new Map();
 
-async function asset(name) {
+async function asset(name, label) {
   const response = await fetch(`${import.meta.env.BASE_URL}models/${name}`);
   if (!response.ok) throw new Error("Could not load the model files. Check your connection and retry.");
   if (name.endsWith(".json")) return response.json();
-  return response.arrayBuffer();
+  const length = Number(response.headers.get("content-length"));
+  if (!label || !length || response.headers.has("content-encoding") || !response.body) {
+    return response.arrayBuffer();
+  }
+  const reader = response.body.getReader();
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  let percent = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes.set(value, offset);
+    offset += value.length;
+    const next = Math.floor(offset * 100 / length);
+    if (next > percent) {
+      percent = next;
+      progress(`Loading ${label} · ${percent}%`);
+    }
+  }
+  if (offset !== length) throw new Error("The model download was interrupted. Retry to load it again.");
+  return bytes.buffer;
 }
 
 async function load(name) {
   if (loaded.has(name)) return loaded.get(name);
   progress(name === "classifier" ? "Loading Legal-BERT (110 MB on first use)" : "Loading reference examples and MiniLM (23 MB)");
-  const [config, bytes] = await Promise.all([asset(name + ".json"), asset(name + ".onnx")]);
+  const label = name === "classifier" ? "Legal-BERT" : "MiniLM";
+  const [config, bytes] = await Promise.all([asset(name + ".json"), asset(name + ".onnx", label)]);
+  progress(`Starting ${label}`);
   const tokenizer = new Tokenizer(config, {});
   const session = await ort.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ["wasm"] });
   const run = async clause => {
