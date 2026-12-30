@@ -8,20 +8,23 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: GitHub-hosted runner for both jobs
+        description: Runner pool (isolated requires two prearranged single-job runners)
         type: choice
-        default: macos-15
+        default: ubuntu-24.04
         options:
           - macos-15
           - ubuntu-24.04
           - ubuntu-24.04-arm
+          - isolated
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    # Only a manual run on main can request single-job runner labels.
+    if: inputs.runner != 'isolated' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ${{ inputs.runner == 'isolated' && format('terms-{0}-{1}-verify', github.run_id, github.run_attempt) || inputs.runner || 'ubuntu-24.04' }}
     concurrency:
       group: verify-${{ github.ref }}
       cancel-in-progress: true
@@ -49,7 +52,12 @@ jobs:
       - name: Prepare temporary Firefox profile directory on macOS
         if: runner.os == 'macOS'
         run: mkdir -p "$HOME/Library/Application Support/Firefox/Profiles"
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install browsers on hosted runners
+        if: inputs.runner != 'isolated'
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify browser binaries in the isolated image
+        if: inputs.runner == 'isolated'
+        run: npx playwright install chromium firefox webkit
       - run: npm run test:e2e
       - name: Record tested commit
         run: echo "$GITHUB_SHA" > dist/revision.txt
@@ -61,7 +69,7 @@ jobs:
   deploy:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner == 'isolated' && format('terms-{0}-{1}-deploy', github.run_id, github.run_attempt) || inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 10
     concurrency:
       group: github-pages
