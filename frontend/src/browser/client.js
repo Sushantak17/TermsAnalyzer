@@ -1,3 +1,5 @@
+import { readUrl } from "./urls.js";
+
 let worker;
 
 async function readPdf(file) {
@@ -22,30 +24,11 @@ async function readPdf(file) {
   }
 }
 
-async function readUrl(url) {
-  if (!/^https:\/\//i.test(url.trim())) throw new Error("Enter an HTTPS address.");
-  let response;
-  try {
-    response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error();
-  } catch {
-    throw new Error("This page couldn’t be read directly. Open it and copy its contents into Paste Text.");
-  }
-  const html = await response.text();
-  if (response.headers.get("content-type")?.includes("text/plain")) return html;
-  // Parse without creating a DOM or loading any scripts or images from the source.
-  const { parse } = await import("parse5");
-  const skip = new Set(["script", "style", "nav", "footer", "header", "noscript", "svg", "head"]);
-  function extract(node) {
-    if (skip.has(node.nodeName)) return "";
-    return node.nodeName === "#text" ? node.value : (node.childNodes || []).map(extract).join(" ");
-  }
-  return extract(parse(html)).replace(/\s+/g, " ").trim();
-}
-
 export async function analyze(type, input, progress) {
-  progress("Reading document");
-  const text = type === "pdf" ? await readPdf(input) : type === "url" ? await readUrl(input) : input;
+  progress(type === "reader" ? "Importing public page with Jina Reader" : "Reading document");
+  let text = input;
+  if (type === "pdf") text = await readPdf(input);
+  if (type === "url" || type === "reader") text = await readUrl(input, type === "reader");
   worker ??= new Worker(new URL("./inference.worker.js", import.meta.url), { type: "module" });
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }) => {

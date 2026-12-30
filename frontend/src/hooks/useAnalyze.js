@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ReaderAvailable } from "../browser/urls";
 import { analyzeText, analyzeUrl, analyzePdf } from "../api/analyze";
 
 export function useAnalyze() {
@@ -22,6 +23,7 @@ export function useAnalyze() {
         setData(await ({ text: analyzeText, url: analyzeUrl, pdf: analyzePdf })[type](input));
       }
     } catch (e) {
+      if (e instanceof ReaderAvailable) return e.message;
       setError(e.message);
     } finally {
       setLoading(false);

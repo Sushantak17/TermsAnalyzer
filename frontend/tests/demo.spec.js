@@ -49,7 +49,7 @@ test("analyze a text PDF and handle blocked URL imports", async ({ page }) => {
   await page.getByText("Enter URL").click();
   await page.locator('input[type="url"]').fill("https://example.org/terms");
   await page.getByText("Analyze Document").click();
-  await expect(page.locator(".error-banner")).toContainText("Paste Text");
+  await expect(page.locator(".reader-notice")).toContainText("Paste Text");
 });
 
 test("read an HTTPS page that explicitly allows cross-origin requests", async ({ page }) => {
@@ -62,4 +62,33 @@ test("read an HTTPS page that explicitly allows cross-origin requests", async ({
   await page.locator('input[type="url"]').fill("https://example.org/terms");
   await page.getByText("Analyze Document").click();
   await expect(page.locator(".kf-text")).toContainText(clause);
+});
+
+test("explicitly retry blocked public links with Reader, without sharing credentials or fragments", async ({ page }) => {
+  const url = "https://openai.com/policies/row-terms-of-use/";
+  const requests = [];
+  await page.route(url, route => route.abort());
+  await page.route("https://r.jina.ai/**", route => {
+    requests.push(route.request().url());
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      contentType: "text/plain",
+      body: `Title: Terms\n\nURL Source: ${url}\n\nMarkdown Content:\n**${clause}**`,
+    });
+  });
+  await page.getByText("Enter URL").click();
+  const input = page.locator('input[type="url"]');
+  await input.fill(`[${url}](${url}#section)`);
+  await page.getByText("Analyze Document").click();
+  await expect(page.locator(".reader-notice")).toBeVisible();
+  expect(requests).toEqual([]);
+  await page.getByText("Import with Jina Reader").click();
+  await expect(page.locator(".kf-text")).toContainText(clause);
+  expect(requests).toEqual(["https://r.jina.ai/" + url]);
+  await input.fill("https://example.org/terms?token=private");
+  await page.route("https://example.org/**", route => route.abort());
+  await page.getByRole("button", { name: "Analyze Document" }).click();
+  await expect(page.locator(".error-banner")).toContainText("Paste Text");
+  await expect(page.locator(".reader-notice")).toHaveCount(0);
+  expect(requests).toHaveLength(1);
 });
