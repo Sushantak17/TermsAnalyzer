@@ -798,13 +798,3 @@ body {
 }
 
 .results > .analysis-note { margin-bottom: 1rem; }
-
-.reader-notice {
-  background: var(--cyan-glow);
-  padding: 1rem;
-  border-radius: var(--radius-sm);
-  font-size: .9rem;
-  overflow-wrap: anywhere;
-}
-.reader-notice p { margin: .25rem 0; color: var(--text-secondary); }
-.reader-notice a { color: var(--cyan-light); }

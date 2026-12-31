@@ -14,17 +14,13 @@ export default function InputPanel({ onAnalyze, loading }) {
   const [activeTab, setActiveTab] = useState("text");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
-  const [readerUrl, setReaderUrl] = useState("");
   const [pdfFile, setPdfFile] = useState(null);
   const fileRef = useRef(null);
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (loading) return;
     if (activeTab === "text" && text.trim()) onAnalyze("text", text);
-    else if (activeTab === "url" && url.trim()) {
-      if (readerUrl) await onAnalyze("reader", readerUrl);
-      else setReaderUrl((await onAnalyze("url", url)) || "");
-    }
+    else if (activeTab === "url" && url.trim()) onAnalyze("url", url);
     else if (activeTab === "pdf" && pdfFile) onAnalyze("pdf", pdfFile);
   };
 
@@ -83,10 +79,8 @@ export default function InputPanel({ onAnalyze, loading }) {
             placeholder="https://example.com/terms-of-service"
             value={url}
             disabled={loading}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              setReaderUrl("");
-            }}
+            aria-describedby={pages ? "analysis-note" : undefined}
+            onChange={(e) => setUrl(e.target.value)}
           />
         )}
         {activeTab === "pdf" && (
@@ -118,16 +112,10 @@ export default function InputPanel({ onAnalyze, loading }) {
           </div>
         )}
 
-        {pages && activeTab === "url" && readerUrl ? (
-          <div className="reader-notice" role="status">
-            <strong>Import this public page with Jina Reader?</strong>
-            <p>Direct access failed. The button below sends the displayed URL to Jina Reader to retrieve the text. For private links, use Paste Text.</p>
-            <a href={readerUrl} target="_blank" rel="noreferrer">{readerUrl}</a>
-          </div>
-        ) : pages && (
-          <p className="analysis-note">
+        {pages && (
+          <p id="analysis-note" className="analysis-note">
             {activeTab === "url"
-              ? "Enter a public HTTPS link. If direct access fails, you can choose to import it with Jina Reader."
+              ? "Use public HTTPS links only. If direct access fails, we automatically send eligible URLs to Jina Reader to retrieve the text. For private links, use Paste Text."
               : "Analysis runs on your device. The first analysis downloads up to 150 MB of model and runtime files."}
           </p>
         )}
@@ -136,7 +124,7 @@ export default function InputPanel({ onAnalyze, loading }) {
           onClick={handleSubmit}
           disabled={!canSubmit || loading}
         >
-          {loading ? "Analyzing..." : activeTab === "url" && readerUrl ? "Import with Jina Reader" : "Analyze Document"}
+          {loading ? "Analyzing..." : "Analyze Document"}
           {!loading && <ArrowRight size={18} />}
         </button>
       </div>

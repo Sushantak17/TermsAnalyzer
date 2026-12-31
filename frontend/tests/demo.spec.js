@@ -34,7 +34,7 @@ test("live classification, retrieval, safe highlighting and PDF export", async (
   expect(await file.failure()).toBeNull();
 });
 
-test("analyze a text PDF and handle blocked URL imports", async ({ page }) => {
+test("analyze a text PDF", async ({ page }) => {
   const pdf = new jsPDF();
   pdf.setFontSize(10);
   pdf.text(clause, 10, 20);
@@ -45,14 +45,25 @@ test("analyze a text PDF and handle blocked URL imports", async ({ page }) => {
   await page.getByText("Analyze Document").click();
   await expect(page.locator(".results, .error-banner")).toContainText("Analysis Results");
   await expect(page.locator(".kf-text")).toContainText(clause);
+});
+
+test("offer Paste Text if the reader is unavailable", async ({ page }) => {
   await page.route("https://example.org/terms", route => route.abort());
+  await page.route("https://r.jina.ai/**", route => route.fulfill({
+    status: 429, headers: { "access-control-allow-origin": "*" },
+  }));
   await page.getByText("Enter URL").click();
   await page.locator('input[type="url"]').fill("https://example.org/terms");
   await page.getByText("Analyze Document").click();
-  await expect(page.locator(".reader-notice")).toContainText("Paste Text");
+  await expect(page.locator(".error-banner")).toContainText("Jina Reader couldn’t retrieve the document. Try again later or use Paste Text.");
 });
 
 test("read an HTTPS page that explicitly allows cross-origin requests", async ({ page }) => {
+  const requests = [];
+  await page.route("https://r.jina.ai/**", route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
   await page.route("https://example.org/terms", route => route.fulfill({
     headers: { "access-control-allow-origin": "*" },
     contentType: "text/html",
@@ -62,12 +73,16 @@ test("read an HTTPS page that explicitly allows cross-origin requests", async ({
   await page.locator('input[type="url"]').fill("https://example.org/terms");
   await page.getByText("Analyze Document").click();
   await expect(page.locator(".kf-text")).toContainText(clause);
+  expect(requests).toEqual([]);
 });
 
-test("explicitly retry blocked public links with Reader, without sharing credentials or fragments", async ({ page }) => {
+test("disclose automatic fallback and import a blocked public page in one click", async ({ page }) => {
   const url = "https://openai.com/policies/row-terms-of-use/";
   const requests = [];
-  await page.route(url, route => route.abort());
+  await page.route(url, route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
   await page.route("https://r.jina.ai/**", route => {
     requests.push(route.request().url());
     return route.fulfill({
@@ -79,16 +94,17 @@ test("explicitly retry blocked public links with Reader, without sharing credent
   await page.getByText("Enter URL").click();
   const input = page.locator('input[type="url"]');
   await input.fill(`[${url}](${url}#section)`);
-  await page.getByText("Analyze Document").click();
-  await expect(page.locator(".reader-notice")).toContainText("Import this public page with Jina Reader?");
+  const disclosure = page.locator("#analysis-note");
+  await expect(disclosure).toBeVisible();
+  await expect(disclosure).toContainText("automatically send eligible URLs to Jina Reader");
+  await expect(disclosure).toContainText("For private links, use Paste Text");
   expect(requests).toEqual([]);
-  await page.getByText("Import with Jina Reader").click();
+  await page.getByText("Analyze Document").click();
   await expect(page.locator(".kf-text")).toContainText(clause);
-  expect(requests).toEqual(["https://r.jina.ai/" + url]);
+  expect(requests).toEqual([url, "https://r.jina.ai/" + url]);
   await input.fill("https://example.org/terms?token=private");
   await page.route("https://example.org/**", route => route.abort());
   await page.getByRole("button", { name: "Analyze Document" }).click();
   await expect(page.locator(".error-banner")).toContainText("Paste Text");
-  await expect(page.locator(".reader-notice")).toHaveCount(0);
-  expect(requests).toHaveLength(1);
+  expect(requests).toHaveLength(2);
 });

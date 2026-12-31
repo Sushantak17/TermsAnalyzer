@@ -17,7 +17,9 @@ TermsAnalyzer automatically reads ToS/Privacy Policy documents, identifies poten
 
 ## Public demo
 
-Choose **View sample report** for an instant, saved five-clause example. Edit the text and click **Analyze Document** to run fresh predictions. Text and PDFs stay on your device. URL import tries the HTTPS page directly. If the browser blocks that request, **Import with Jina Reader** sends the displayed public URL to [Jina Reader](https://jina.ai/reader/) for text extraction. This requires a separate click. Use Paste Text for private links, signed URLs or sites that also block the reader.
+Choose **View sample report** for an instant, saved five-clause example. Edit the text and click **Analyze Document** to run fresh predictions. Text and PDFs stay on your device.
+
+**URL privacy.** Use public HTTPS links only. Clicking **Analyze Document** tries the original page first. When the browser cannot read it, the app automatically sends eligible URLs to [Jina Reader](https://jina.ai/reader/) for text extraction. Typing alone sends nothing. Fragments are removed. The fallback skips query strings, IP addresses, local hostnames, nonstandard ports, common sensitive paths and visible authentication denials. These checks cannot identify every private link. Use **Paste Text** for private or signed documents, or if both imports fail.
 
 GitHub Pages hosts the static React build. A Web Worker runs the quantized Legal-BERT classifier and MiniLM encoder with ONNX Runtime Web. The worker compares normalized embeddings against the exported FAISS vectors using dot products. There is no server to wake or API key to configure. The first analysis can download about 150 MB. Use a current browser with WebAssembly SIMD and Intl.Segmenter. Devices with limited memory may struggle.
 

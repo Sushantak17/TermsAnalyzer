@@ -25,10 +25,10 @@ async function readPdf(file) {
 }
 
 export async function analyze(type, input, progress) {
-  progress(type === "reader" ? "Importing public page with Jina Reader" : "Reading document");
+  progress("Reading document");
   let text = input;
   if (type === "pdf") text = await readPdf(input);
-  if (type === "url" || type === "reader") text = await readUrl(input, type === "reader");
+  if (type === "url") text = await readUrl(input, progress);
   worker ??= new Worker(new URL("./inference.worker.js", import.meta.url), { type: "module" });
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }) => {
