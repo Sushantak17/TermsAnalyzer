@@ -120,8 +120,8 @@ export default function InputPanel({ onAnalyze, loading }) {
 
         {pages && activeTab === "url" && readerUrl ? (
           <div className="reader-notice" role="status">
-            <strong>This page can’t be read directly.</strong>
-            <p>For a public document, you can share the link below with Jina Reader to fetch its text. For private links, use Paste Text.</p>
+            <strong>Import this public page with Jina Reader?</strong>
+            <p>Direct access failed. The button below sends the displayed URL to Jina Reader to retrieve the text. For private links, use Paste Text.</p>
             <a href={readerUrl} target="_blank" rel="noreferrer">{readerUrl}</a>
           </div>
         ) : pages && (

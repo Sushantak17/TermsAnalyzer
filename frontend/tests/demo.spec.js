@@ -80,7 +80,7 @@ test("explicitly retry blocked public links with Reader, without sharing credent
   const input = page.locator('input[type="url"]');
   await input.fill(`[${url}](${url}#section)`);
   await page.getByText("Analyze Document").click();
-  await expect(page.locator(".reader-notice")).toBeVisible();
+  await expect(page.locator(".reader-notice")).toContainText("Import this public page with Jina Reader?");
   expect(requests).toEqual([]);
   await page.getByText("Import with Jina Reader").click();
   await expect(page.locator(".kf-text")).toContainText(clause);

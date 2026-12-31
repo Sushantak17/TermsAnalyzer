@@ -11,7 +11,7 @@ TermsAnalyzer automatically reads ToS/Privacy Policy documents, identifies poten
 
 ---
 
-[**Try the live demo**](https://sushantak17-termsanalyzer.static.hf.space/) · [CI/CD runs](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) · [Browser models](https://github.com/Sushantak17/TermsAnalyzer/releases/tag/browser-models-v1)
+[**Try the live demo**](https://sushantak17.github.io/TermsAnalyzer/) · [CI/CD runs](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) · [Browser models](https://github.com/Sushantak17/TermsAnalyzer/releases/tag/browser-models-v1)
 
 [![Test and deploy](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml)
 
@@ -19,7 +19,7 @@ TermsAnalyzer automatically reads ToS/Privacy Policy documents, identifies poten
 
 Choose **View sample report** for an instant, saved five-clause example. Edit the text and click **Analyze Document** to run fresh predictions. Text and PDFs stay on your device. URL import tries the HTTPS page directly. If the browser blocks that request, **Import with Jina Reader** sends the displayed public URL to [Jina Reader](https://jina.ai/reader/) for text extraction. This requires a separate click. Use Paste Text for private links, signed URLs or sites that also block the reader.
 
-The public demo is a static React build hosted on [Hugging Face Spaces](https://huggingface.co/spaces/Sushantak17/TermsAnalyzer). A Web Worker runs the quantized Legal-BERT classifier and MiniLM encoder with ONNX Runtime Web. The worker compares normalized embeddings against the exported FAISS vectors using dot products. There is no server to wake or API key to configure. The first analysis can download about 150 MB. Use a current browser with WebAssembly SIMD and Intl.Segmenter. Devices with limited memory may struggle.
+GitHub Pages hosts the static React build. A Web Worker runs the quantized Legal-BERT classifier and MiniLM encoder with ONNX Runtime Web. The worker compares normalized embeddings against the exported FAISS vectors using dot products. There is no server to wake or API key to configure. The first analysis can download about 150 MB. Use a current browser with WebAssembly SIMD and Intl.Segmenter. Devices with limited memory may struggle.
 
 The demo handles English text up to 100,000 characters and text PDFs up to 20 MB. It filters short fragments and evaluates up to 256 tokens per clause. Browser sentence splitting and estimated Flesch scores differ from spaCy and textstat. Reference matches are illustrative and may be outdated. Always check the source document.
 
@@ -29,11 +29,13 @@ On the same 980 held-out, pre-segmented examples, the original classifier scored
 
 ### Deployment and rollback
 
-The live Space is a standalone snapshot. See its [deployed revision](https://sushantak17-termsanalyzer.static.hf.space/revision.txt). GitHub Actions targets a separate GitHub Pages site at `https://sushantak17.github.io/TermsAnalyzer/`. Check the most recent successful deployment in Actions for its revision.
+The [GitHub Pages site](https://sushantak17.github.io/TermsAnalyzer/) publishes the [tested commit](https://sushantak17.github.io/TermsAnalyzer/revision.txt). A separate [Hugging Face Space](https://sushantak17-termsanalyzer.static.hf.space/) provides a fallback snapshot with its own [revision](https://sushantak17-termsanalyzer.static.hf.space/revision.txt).
 
 [GitHub Actions](.github/workflows/pages.yml) runs on pull requests and pushes to main. It checks lint, unit tests and Python syntax, downloads the versioned model archive, verifies its SHA-256, builds the Pages site and exercises real inference and PDF handling in Chromium, Firefox and WebKit. Only successful main builds can publish. The deployment job checks the live revision against the tested commit. Manual runs under Actions can select a different hosted runner if a pool is busy.
 
-For a manual fallback, the `isolated` option on main requires two disposable runners with labels `terms-<run_id>-<attempt>-verify` and `terms-<run_id>-<attempt>-deploy`. Provision them only for a reviewed commit, with no host mounts or Docker socket. Install Playwright system dependencies in the verification image. Both jobs execute the same checks and publish the same artifact as the hosted path. Normal pushes and pull requests use GitHub-hosted Ubuntu runners. To roll back, revert the affected commits on main and let the same checks redeploy the previous code.
+For a manual fallback, the `isolated` option on main requires two disposable runners with labels `terms-<run_id>-<attempt>-verify` and `terms-<run_id>-<attempt>-deploy`. Provision them only for a reviewed commit, with no host mounts or Docker socket. Install Playwright system dependencies in the verification image. The isolated path uses the same checks and artifact as the hosted path. Normal pushes and pull requests use GitHub-hosted Ubuntu runners.
+
+To roll back, revert the affected commits on main and let the same checks redeploy the previous code.
 
 Keep the repository public, Pages enabled with GitHub Actions as its source, and the pinned model release available. No external hosting credentials are required. To replace the model, use [the export script](scripts/export_browser.py) with the trained checkpoint, FAISS index, ONNX and ONNX Runtime installed. Package the six output files, create a new release and update the URL and digest in [fetch-models.sh](scripts/fetch-models.sh). Regenerate the sample report when changing models.
 
