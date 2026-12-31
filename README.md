@@ -13,7 +13,7 @@ TermsAnalyzer automatically reads ToS/Privacy Policy documents, identifies poten
 
 [**Try the live demo**](https://sushantak17.github.io/TermsAnalyzer/) · [CI/CD runs](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) · [Browser models](https://github.com/Sushantak17/TermsAnalyzer/releases/tag/browser-models-v1)
 
-[![Test and deploy](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml)
+[![Test and deploy](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) [![Site uptime](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/uptime.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/uptime.yml)
 
 ## Public demo
 
@@ -49,6 +49,14 @@ To roll back, revert the affected commits on main and let the same checks redepl
 Keep the repository public, Pages enabled with GitHub Actions as its source, and the pinned model release available. The [Space](https://huggingface.co/spaces/Sushantak17/TermsAnalyzer) uses [Hugging Face Trusted Publishing](https://huggingface.co/docs/hub/en/repositories-github-actions#trusted-publishing) with short-lived GitHub Actions credentials. Keep the trust restricted to this repository ID and name, refs/heads/main, .github/workflows/pages.yml on main and the github-pages environment. The Space is a generated mirror. Make changes in GitHub because the next sync removes obsolete files.
 
 To replace the model, use [the export script](scripts/export_browser.py) with the trained checkpoint, FAISS index, ONNX and ONNX Runtime installed. Package the six output files, create a new release and update the URL and digest in [fetch-models.sh](scripts/fetch-models.sh). Regenerate the sample report when changing models.
+
+### Uptime and notifications
+
+[Site uptime](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/uptime.yml) checks both public sites independently at minutes 07, 22, 37 and 52 of each hour (UTC). It checks the app shell, JavaScript entry, reference examples and revision. It avoids downloading the full models or calling Jina Reader on each check. The release pipeline separately tests real inference and matching revisions.
+
+After three failed attempts 15 seconds apart, the monitor opens a public issue for the affected site and assigns and mentions the repository owner. Repeat failures keep the same issue open. The next healthy check mentions the owner and closes it. GitHub notification preferences control web and email delivery. A manual run with **test_alert** selected creates and closes a separate notification test. Running the workflow normally has no test notification.
+
+[GitHub schedules](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) can be delayed or skipped. After 60 days without repository activity GitHub can disable scheduled workflows. If disabled, open **Actions → Site uptime → Enable workflow**, then run it manually to verify both sites. A GitHub Actions outage can also delay notifications.
 
 ### Preview the public build locally
 
