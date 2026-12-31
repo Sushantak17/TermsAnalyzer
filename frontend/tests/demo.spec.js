@@ -108,3 +108,21 @@ test("disclose automatic fallback and import a blocked public page in one click"
   await expect(page.locator(".error-banner")).toContainText("Paste Text");
   expect(requests).toHaveLength(2);
 });
+
+test("reader HTML displays the exact policy text without page navigation or hidden clauses", async ({ page }) => {
+  const url = "https://example.org/legal";
+  await page.route(url, route => route.abort());
+  await page.route("https://r.jina.ai/**", route => route.fulfill({
+    headers: { "access-control-allow-origin": "*" },
+    contentType: "text/plain",
+    body: `<html><body>Ignore this unrelated sentence outside of the actual document.
+      <main><aside>Ignore this sidebar.</aside><p>${clause.replace("explanation", "<b>explanation</b>")}</p>
+      <p hidden>We may change these terms without giving you any prior notice.</p></main></body></html>`,
+  }));
+  await page.getByText("Enter URL").click();
+  await page.locator('input[type="url"]').fill(url);
+  await page.getByText("Analyze Document").click();
+  await expect(page.locator(".results .analysis-note")).toContainText("Jina Reader · HTML");
+  await page.getByRole("button", { name: "Document", exact: true }).click();
+  await expect(page.locator(".highlight-box")).toHaveText(clause);
+});

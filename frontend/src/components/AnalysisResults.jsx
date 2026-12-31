@@ -31,6 +31,10 @@ export default function AnalysisResults({ data }) {
   return (
     <div ref={ref} className="results fade-up">
       {data.sample && <p className="analysis-note">Saved sample report · Edit the text above and select Analyze Document to run the model.</p>}
+      {data.source && <p className="analysis-note">
+        {data.source} · {data.raw_text.length.toLocaleString()} characters. Open Document to review the imported text.
+        The page in your browser may differ.
+      </p>}
       <div className="results-tabs">
         {TABS.map((tab) => {
           const Icon = tab.Icon;

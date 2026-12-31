@@ -19,7 +19,7 @@ test("do not share private hosts, IPs, special ports or query strings", () => {
 
 test("strip reader metadata and formatting and reject access challenges", () => {
   const page = "Title: Example\n\nMarkdown Content:\n## Rights\n\nWe may **change** [these terms](https://example.org) at any time without notice.";
-  assert.equal(readerText(page), "Rights\n\nWe may change these terms at any time without notice.");
+  assert.equal(readerText(page), "Rights We may change these terms at any time without notice.");
   assert.throws(() => readerText("Warning: Target URL returned error 403\n" + page));
   assert.throws(() => readerText("some non-document error"));
 });
@@ -58,4 +58,38 @@ test("retry unreadable text once and omit credentials, referrers and fragments",
   assert.deepEqual(requests, [
     [page, "omit", "no-referrer"], ["https://r.jina.ai/" + page, "omit", "no-referrer"],
   ]);
+});
+
+test("direct and reader HTML isolate policy content with the same whitespace and exclusions", async t => {
+  const html = `<!doctype html><html><head><title>Terms</title></head><body>
+    Ignore this sidebar with enough words to count as a clause.
+    <main><h2 id="contents">On this page</h2><nav aria-labelledby="contents">links</nav>
+    <p>We may <b>change</b> these terms at any time without <i>notice</i>.</p>
+    <p hidden>Hidden</p><form>Private</form><aside>Ads</aside><div style="display:none">Hidden</div>
+    <p aria-hidden="true">Hidden</p><script>doSomething()</script><button>Click</button>
+    <p>You can re<em>quest</em> your data at any time.</p></main></body></html>`;
+  const expected = "We may change these terms at any time without notice. You can request your data at any time.";
+  const sources = [];
+  const url = "https://example.org/terms";
+  let blocked = false;
+  t.mock.method(globalThis, "fetch", async (address, options) => {
+    if (address === url) {
+      if (blocked) throw new Error("CORS");
+      return new Response(html, { headers: { "content-type": "text/html" } });
+    }
+    assert.equal(options.headers["X-Respond-With"], "html");
+    return new Response(html);
+  });
+  assert.equal(await readUrl(url, undefined, value => sources.push(value)), expected);
+  blocked = true;
+  assert.equal(await readUrl(url, undefined, value => sources.push(value)), expected);
+  assert.deepEqual(sources, ["Direct URL", "Jina Reader · HTML"]);
+});
+
+test("reader HTML challenges never become a report", async t => {
+  t.mock.method(globalThis, "fetch", async address => {
+    if (!address.startsWith("https://r.jina.ai/")) throw new Error("CORS");
+    return new Response("<html><title>Just a moment...</title><body>Please wait while we verify that you are human.</body></html>");
+  });
+  await assert.rejects(readUrl("https://example.org/terms"), /couldn’t retrieve/);
 });

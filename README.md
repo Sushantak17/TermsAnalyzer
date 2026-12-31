@@ -161,6 +161,10 @@ This Manifest V3 extension runs Legal-BERT and MiniLM on your device. The ZIP is
 
 **Privacy and limits.** The toolbar action grants temporary access to the active tab. The extension reads text from the rendered page and runs inference locally. It does not send the page or its address to Jina Reader or a backend. Invoke the icon again on a new tab. Chrome restricts internal pages, the Web Store and some viewers. Text inside frames or collapsed sections may be missed. For PDFs or sections of very long pages, use the web app. Always review predictions against the source.
 
+**Switching tabs.** Keep the side panel open to return to each tab’s report, filter and highlights. Analysis continues in the background, one tab at a time. Reports stay in memory and clear on navigation, reload, tab closure or panel closure. **New** clears only the current tab.
+
+**Comparing results.** The extension reads the rendered page. The web app imports public HTML directly or through Jina Reader and uses the same text extraction and scoring code. Personalized content, collapsed sections, client-side changes, region, older snapshots or a formatted text fallback can change the input. Check **Analyzed text** in the panel and **Document** in the app. To score exactly the same input, copy the panel text to **Paste Text**.
+
 **Updates.** Watch this repository for releases, or use **Releases and updates** in the panel. Extract the latest ZIP, replace the contents of the same folder and click **Reload** on its card in `chrome://extensions`. Refresh the policy page. Chrome does not silently update unpacked extensions.
 
 **CI/CD.** The [extension workflow](.github/workflows/extension.yml) checks pull requests and publishes on relevant pushes to main or manual runs on main. It builds a versioned ZIP, tests the extracted artifact in Chromium offline, publishes the tested ZIP and checksum, then downloads both for byte comparison. The manifest supplies major and minor versions. The workflow run number supplies the patch version. Keep model-only releases marked as non-latest to preserve the stable Chrome download link.

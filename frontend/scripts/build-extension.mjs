@@ -28,8 +28,23 @@ await build({
   },
 });
 
+// Chrome injects a classic script, so inline the shared HTML extractor.
+await build({
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: out,
+    emptyOutDir: false,
+    target: "chrome120",
+    rolldownOptions: {
+      input: resolve(src, "content-script.js"),
+      output: { format: "iife", entryFileNames: "content-script.js" },
+    },
+  },
+});
+
 // Only package runtime resources. No server, private data, or project checkout.
-for (const name of ["content-script.js", "highlights.css", "service-worker.js", "sidepanel/sidepanel.html",
+for (const name of ["highlights.css", "service-worker.js", "sidepanel/sidepanel.html",
   "sidepanel/sidepanel.css", "sidepanel/sidepanel.js", "icons/icon-16.png",
   "icons/icon-48.png", "icons/icon-128.png"]) {
   await cp(resolve(src, name), resolve(out, name));

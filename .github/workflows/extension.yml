@@ -6,6 +6,7 @@ on:
     paths:
       - 'extension/**'
       - 'frontend/src/browser/analysis.js'
+      - 'frontend/src/browser/document.js'
       - 'frontend/src/browser/inference.worker.js'
       - 'frontend/package*.json'
       - 'frontend/scripts/build-extension.mjs'

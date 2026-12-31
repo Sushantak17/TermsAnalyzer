@@ -1,8 +1,9 @@
-// Read only the tab explicitly granted through the extension toolbar action.
-let currentResults = null;
-let source = null;
-let worker = null;
-let generation = 0;
+// Sessions live only in this panel. Never show another tab's document or persist its text.
+const sessions = new Map();
+let activeId;
+let windowId;
+let source;
+let running;
 const views = document.querySelectorAll('.view');
 const status = document.getElementById('highlight-status');
 const permissionHelp = 'Open an ordinary webpage and click the TermsAnalyzer toolbar icon on that tab, then try again. Chrome protects internal pages and the Web Store.';
@@ -11,96 +12,160 @@ document.querySelector('.version').textContent = 'v' + chrome.runtime.getManifes
 function showView(name) {
   for (const view of views) view.classList.toggle('active', view.id === name);
 }
-function showError(message) {
-  document.getElementById('error-message').textContent = message;
-  showView('error');
-}
 function send(target, type, extra = {}) {
   return chrome.tabs.sendMessage(target.tabId, { type, ...extra }, { documentId: target.documentId });
 }
-
-function reset() {
-  generation++;
-  worker?.terminate();
-  worker = null;
-  if (source) {
-    send(source, 'CLEAR_HIGHLIGHTS').catch(() => {});
-    chrome.action.setBadgeText({ tabId: source.tabId, text: '' }).catch(() => {});
-  }
-  source = null;
-  currentResults = null;
-  status.textContent = '';
-  document.getElementById('clause-list').replaceChildren();
-  showView('landing');
+function valid(target) {
+  return sessions.get(target.tabId) === target;
 }
-
-window.addEventListener('pagehide', reset);
-chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
-  if (source && source.windowId === windowId && source.tabId !== tabId) reset();
+function display() {
+  source = sessions.get(activeId);
+  status.textContent = source?.status || '';
+  document.getElementById('clause-list').replaceChildren();
+  document.getElementById('review-text').value = '';
+  document.getElementById('review').open = false;
+  document.getElementById('page-title').textContent = '';
+  document.getElementById('summary-text').textContent = '';
+  if (!source) {
+    showView('landing');
+  } else if (source.error) {
+    document.getElementById('error-message').textContent = source.error;
+    showView('error');
+  } else if (!source.result) {
+    document.getElementById('loading-status').textContent = source.progress;
+    showView('loading');
+  } else {
+    renderResults(source.result, source.title);
+    showView('results');
+  }
+  window.scrollTo(0, source?.scroll || 0);
+}
+function activate(tabId) {
+  if (activeId === tabId) return;
+  if (source) source.scroll = window.scrollY;
+  activeId = tabId;
+  display();
+}
+function discard(tabId) {
+  const target = sessions.get(tabId);
+  if (!target) return;
+  sessions.delete(tabId);
+  if (target.documentId) {
+    send(target, 'CLEAR_HIGHLIGHTS').catch(() => {});
+    chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
+  }
+  if (source === target) display();
+  if (running === target) {
+    running.worker.terminate();
+    running = null;
+    runNext();
+  }
+}
+window.addEventListener('pagehide', () => {
+  running?.worker.terminate();
+  running = null;
+  for (const id of sessions.keys()) discard(id);
+});
+chrome.tabs.onActivated.addListener(info => {
+  if (info.windowId === windowId) activate(info.tabId);
 });
 chrome.tabs.onUpdated.addListener((tabId, change) => {
-  if (source?.tabId === tabId && (change.status === 'loading' || change.url)) reset();
+  if (change.status === 'loading' || change.url || change.discarded) discard(tabId);
 });
-chrome.tabs.onRemoved.addListener(tabId => {
-  if (source?.tabId === tabId) reset();
+chrome.tabs.onRemoved.addListener(tabId => discard(tabId));
+chrome.tabs.onDetached.addListener(tabId => discard(tabId));
+chrome.tabs.onReplaced.addListener((added, removed) => discard(removed));
+
+const ready = chrome.windows.getCurrent().then(async win => {
+  windowId = win.id;
+  const [tab] = await chrome.tabs.query({ active: true, windowId });
+  if (activeId === undefined) activate(tab?.id);
 });
 
-async function startAnalysis() {
-  reset();
-  const request = generation;
-  showView('loading');
-  const progress = document.getElementById('loading-status');
-  progress.textContent = 'Reading this page…';
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (request !== generation) return;
-    if (!tab?.url || !/^https?:\/\//i.test(tab.url)) return showError(permissionHelp);
-    const [{ documentId }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id }, files: ['content-script.js'],
-    });
-    if (request !== generation) return;
-    source = { tabId: tab.id, windowId: tab.windowId, documentId };
-    const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
-    if (request !== generation) return;
-    if (active?.id !== tab.id) return reset();
-    const page = await send(source, 'EXTRACT_TEXT');
-    if (request !== generation) return;
-    if (page.error) return showError(page.error);
-    if (!page.text) return showError('No readable text found. Open a policy page and try again.');
-    progress.textContent = 'Starting the on-device model…';
-    worker = new Worker(chrome.runtime.getURL('worker.js'), { type: 'module' });
-    worker.onerror = () => {
-      if (request === generation) showError('The local model could not start. Reload the extension and try again.');
-    };
-    worker.onmessage = ({ data }) => {
-      if (request !== generation) return;
-      if (data.message) {
-        progress.textContent = data.message.replace('110 MB on first use', 'on device');
-        return;
-      }
-      worker.terminate();
-      worker = null;
-      if (data.error) return showError(data.error);
-      currentResults = data.result;
-      renderResults(currentResults, page.title);
-      const risk = currentResults.summary.overall_risk;
-      const [text, color] = {
+function fail(target, message) {
+  target.error = message;
+  if (source === target) display();
+}
+function progress(target, message) {
+  target.progress = message;
+  if (source === target) document.getElementById('loading-status').textContent = message;
+}
+
+// One model at a time bounds memory use when the user analyzes several tabs.
+function runNext() {
+  if (running) return;
+  const target = Array.from(sessions.values()).find(item => item.pending);
+  if (!target) return;
+  running = target;
+  const text = target.pending;
+  delete target.pending;
+  function finish({ error, result }) {
+    if (!valid(target) || target !== running) return;
+    target.worker?.terminate();
+    delete target.worker;
+    running = null;
+    if (error) fail(target, error);
+    else {
+      target.result = result;
+      const [badge, color] = {
         'Low Risk': ['✓', '#15803D'], 'Medium Risk': ['~', '#A16207'],
         'High Risk': ['!', '#DC2626'], 'Very High Risk': ['!!', '#991B1B'],
-      }[risk];
-      chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color });
-      chrome.action.setBadgeText({ tabId: tab.id, text });
-      showView('results');
+      }[result.summary.overall_risk];
+      chrome.action.setBadgeBackgroundColor({ tabId: target.tabId, color }).catch(() => {});
+      chrome.action.setBadgeText({ tabId: target.tabId, text: badge }).catch(() => {});
+      if (source === target) display();
+    }
+    runNext();
+  }
+  const failed = () => finish({ error: 'The local model could not start. Reload the extension and try again.' });
+  try {
+    progress(target, 'Starting the on-device model…');
+    target.worker = new Worker(chrome.runtime.getURL('worker.js'), { type: 'module' });
+    target.worker.onerror = failed;
+    target.worker.onmessage = ({ data }) => {
+      if (data.message) progress(target, data.message.replace('110 MB on first use', 'on device'));
+      else finish(data);
     };
-    worker.postMessage(page.text);
+    target.worker.postMessage(text);
   } catch {
-    if (request === generation) showError(permissionHelp);
+    failed();
+  }
+}
+
+async function startAnalysis() {
+  await ready;
+  const tabId = activeId;
+  discard(tabId);
+  const target = { tabId, filter: 'all', progress: 'Reading this page…' };
+  sessions.set(tabId, target);
+  display();
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, windowId });
+    if (!valid(target)) return;
+    if (tab?.id !== tabId) return discard(tabId);
+    if (!tab.url || !/^https?:\/\//i.test(tab.url)) return fail(target, permissionHelp);
+    const [{ documentId }] = await chrome.scripting.executeScript({
+      target: { tabId }, files: ['content-script.js'],
+    });
+    if (!valid(target)) return;
+    target.documentId = documentId;
+    const page = await send(target, 'EXTRACT_TEXT');
+    if (!valid(target)) return;
+    if (page.error) return fail(target, page.error);
+    if (!page.text) return fail(target, 'No readable text found. Open a policy page and try again.');
+    target.title = page.title;
+    target.pending = page.text;
+    progress(target, 'Waiting for another tab to finish…');
+    runNext();
+  } catch {
+    if (valid(target)) fail(target, permissionHelp);
   }
 }
 
 document.getElementById('analyze-btn').addEventListener('click', startAnalysis);
 document.getElementById('retry-btn').addEventListener('click', startAnalysis);
-document.getElementById('new-analysis-btn').addEventListener('click', reset);
+document.getElementById('new-analysis-btn').addEventListener('click', () => discard(activeId));
+document.getElementById('review-text').addEventListener('focus', event => event.target.select());
 
 function renderResults(data, pageTitle) {
   const { clauses, summary, summary_text } = data;
@@ -132,11 +197,13 @@ function renderResults(data, pageTitle) {
   document.getElementById('summary-text').textContent = summary_text;
 
   // Clause list
-  renderClauses(clauses, 'all');
+  document.getElementById('review-text').value = data.raw_text;
+  document.getElementById('text-length').textContent = data.raw_text.length.toLocaleString();
+  renderClauses(clauses, source.filter);
 
-  setHighlights(false);
+  setHighlights(source.highlighted);
   for (const tab of document.querySelectorAll('.filter-tab')) {
-    tab.classList.toggle('active', tab.dataset.filter === 'all');
+    tab.classList.toggle('active', tab.dataset.filter === source.filter);
   }
 }
 
@@ -213,8 +280,9 @@ document.querySelectorAll('.filter-tab').forEach(tab => {
     document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
     const filter = tab.dataset.filter;
-    if (currentResults) {
-      renderClauses(currentResults.clauses, filter);
+    if (source?.result) {
+      source.filter = filter;
+      renderClauses(source.result.clauses, filter);
     }
   });
 });
@@ -244,33 +312,44 @@ function setHighlights(active) {
 
 document.getElementById('highlight-btn').addEventListener('click', async () => {
   const target = source;
-  if (!currentResults || !target) return;
+  if (!target?.result) return;
   try {
-    const clauses = currentResults.clauses.map(({ clause, label }) => ({ clause, label }));
+    const clauses = target.result.clauses.map(({ clause, label }) => ({ clause, label }));
     const flagged = clauses.filter(c => c.label !== 'fair').length;
     if (!flagged) {
-      status.textContent = 'No flagged clauses to highlight.';
+      target.status = 'No flagged clauses to highlight.';
+      status.textContent = target.status;
       return;
     }
     await chrome.scripting.insertCSS({
       target: { tabId: target.tabId, documentIds: [target.documentId] },
       files: ['highlights.css'],
     });
+    if (!valid(target)) return;
     const result = await send(target, 'HIGHLIGHT_CLAUSES', { clauses });
-    if (source !== target) return;
+    if (!valid(target)) return;
     if (result.error) throw new Error(result.error);
-    setHighlights(result.highlighted > 0);
-    status.textContent = 'Highlighted ' + result.highlighted + ' of ' + flagged + ' flagged clauses.';
+    target.highlighted = result.highlighted > 0;
+    target.status = 'Highlighted ' + result.highlighted + ' of ' + flagged + ' flagged clauses.';
   } catch {
-    status.textContent = 'The page changed or access expired. Click the extension icon and analyze again.';
+    target.status = 'The page changed or access expired. Click the extension icon and analyze again.';
+  }
+  if (source === target) {
+    setHighlights(target.highlighted);
+    status.textContent = target.status;
   }
 });
 
 document.getElementById('clear-highlight-btn').addEventListener('click', async () => {
-  if (!source) return;
-  await send(source, 'CLEAR_HIGHLIGHTS').catch(() => {});
-  setHighlights(false);
-  status.textContent = '';
+  const target = source;
+  if (!target) return;
+  await send(target, 'CLEAR_HIGHLIGHTS').catch(() => {});
+  target.highlighted = false;
+  target.status = '';
+  if (source === target) {
+    setHighlights(false);
+    status.textContent = '';
+  }
 });
 
 function escapeHtml(text) {

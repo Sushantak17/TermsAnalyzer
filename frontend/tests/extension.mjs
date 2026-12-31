@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { mkdtemp, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
+import { readUrl } from "../src/browser/urls.js";
 import { chromium, expect } from "@playwright/test";
 
 const zip = resolve(process.env.EXTENSION_ZIP || "dist-chrome/TermsAnalyzer-Chrome.zip");
@@ -29,17 +30,34 @@ try {
   const outgoing = [];
   const url = "https://example.org/terms";
   const clause = "We reserve the right to terminate your account at any time without prior notice or explanation.";
+  const secondUrl = "https://example.org/privacy";
+  const secondClause = "You may request a copy of your personal information at any time.";
+  const html = '<html><title>Test Terms</title><body>Ignore this unrelated text surrounding the main document.' +
+    '<main><nav>Ignore this navigation bar with many extra words in it.</nav>' +
+    '<p>We reserve the right to <strong>terminate your account</strong> at any time without prior notice or <em>explanation</em>.</p>' +
+    '<p hidden>We may change these terms without giving you any prior notice.</p></main></body></html>';
+  const originalFetch = globalThis.fetch;
+  let webText;
+  try {
+    globalThis.fetch = async address => address === url
+      ? Promise.reject(new Error("CORS")) : new Response(html);
+    webText = await readUrl(url);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(webText, clause);
   await context.route(/^https?:/, route => {
-    if (route.request().url() !== url || !route.request().isNavigationRequest()) {
-      outgoing.push(route.request().url());
+    const address = route.request().url();
+    if (![url, secondUrl].includes(address) || !route.request().isNavigationRequest()) {
+      outgoing.push(address);
       return route.abort();
     }
-    return route.fulfill({ contentType: "text/html", body:
-      '<title>Test Terms</title><main><nav>Ignore this navigation bar with many extra words in it.</nav>' +
-      '<p>We reserve the right to <strong>terminate your account</strong> at any time without prior notice or explanation.</p>' +
-      '<p hidden>We may change these terms without giving you any prior notice.</p></main>' });
+    return route.fulfill({ contentType: "text/html", body: address === url ? html
+      : '<title>Privacy</title><main>' + secondClause + '</main>' });
   });
   await panel.goto("chrome-extension://" + id + "/" + manifest.side_panel.default_path);
+  const other = await context.newPage();
+  await other.goto(secondUrl);
   const page = await context.newPage();
   await page.goto(url);
   await page.bringToFront();
@@ -56,6 +74,7 @@ try {
   await click("#retry-btn");
   await panel.locator("#results.active, #error.active").waitFor({ timeout: 90000 });
   if (await panel.locator("#error.active").count()) throw Error(await panel.locator("#error-message").innerText());
+  await expect(panel.locator("#review-text")).toHaveValue(webText);
   await expect(panel.locator("#stat-total")).toHaveText("1");
   await expect(panel.locator(".clause-text")).toHaveText(clause);
   await expect(panel.locator(".explanation-item")).toHaveCount(3);
@@ -70,6 +89,32 @@ try {
   await expect(panel.locator("#highlight-status")).toHaveText("Highlighted 1 of 1 flagged clauses.");
   const highlight = () => page.evaluate(() => [...CSS.highlights.values()].flatMap(group => [...group].map(range => range.toString())));
   assert.deepEqual(await highlight(), [clause]);
+  await click('[data-filter="fair"]');
+  await other.bringToFront();
+  await expect(panel.locator("#landing.active")).toBeVisible();
+  await expect(panel.locator("#review-text")).toHaveValue("");
+  await expect(panel.locator(".clause-card")).toHaveCount(0);
+  const otherInfo = targetInfos.find(t => t.url === secondUrl);
+  await browserSession.send("Extensions.triggerAction", { id, targetId: otherInfo.targetId });
+  await click("#analyze-btn");
+  await expect(panel.locator("#loading.active, #results.active")).toBeVisible();
+  await page.bringToFront();
+  await expect(panel.locator("#page-title")).toHaveText("Test Terms");
+  await expect(panel.locator(".filter-tab.active")).toHaveText("Fair");
+  await expect(panel.locator("#clear-highlight-btn")).toBeVisible();
+  assert.deepEqual(await highlight(), [clause]);
+  await other.bringToFront();
+  await expect(panel.locator("#page-title")).toHaveText("Privacy", { timeout: 90000 });
+  await expect(panel.locator("#review-text")).toHaveValue(secondClause);
+  await page.bringToFront();
+  await expect(panel.locator("#page-title")).toHaveText("Test Terms");
+  await other.goto("about:blank");
+  await other.bringToFront();
+  await expect(panel.locator("#landing.active")).toBeVisible();
+  await other.close();
+  await page.bringToFront();
+  await expect(panel.locator("#page-title")).toHaveText("Test Terms");
+  console.log("URL text parity, tab isolation, restoration and navigation cleanup passed");
   await click("#clear-highlight-btn");
   await expect(panel.locator("#highlight-status")).toHaveText("");
   assert.deepEqual(await highlight(), []);

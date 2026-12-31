@@ -27,14 +27,15 @@ async function readPdf(file) {
 export async function analyze(type, input, progress) {
   progress("Reading document");
   let text = input;
+  let source;
   if (type === "pdf") text = await readPdf(input);
-  if (type === "url") text = await readUrl(input, progress);
+  if (type === "url") text = await readUrl(input, progress, value => { source = value; });
   worker ??= new Worker(new URL("./inference.worker.js", import.meta.url), { type: "module" });
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }) => {
       if (data.message) progress(data.message);
       else if (data.error) reject(new Error(data.error));
-      else resolve(data.result);
+      else resolve(source ? { ...data.result, source } : data.result);
     };
     worker.onerror = () => {
       worker.terminate();
