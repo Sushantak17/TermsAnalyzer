@@ -70,11 +70,12 @@ jobs:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ${{ inputs.runner == 'isolated' && format('terms-{0}-{1}-deploy', github.run_id, github.run_attempt) || inputs.runner || 'ubuntu-24.04' }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     concurrency:
       group: github-pages
       cancel-in-progress: false
     permissions:
+      actions: read
       pages: write
       id-token: write
     environment:
@@ -95,4 +96,72 @@ jobs:
             fi
             sleep 5
           done
+          exit 1
+
+      # Keep both publishes in the same concurrency group. The Space gets
+      # only the tested artifact, never the source checkout or training data.
+      - name: Download this run's Pages artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: artifact
+      - name: Prepare static Space using the Pages asset paths
+        run: |
+          mkdir -p space/TermsAnalyzer
+          tar -xf artifact/artifact.tar -C space/TermsAnalyzer
+          mv space/TermsAnalyzer/{index.html,revision.txt} space/
+          test "$(cat space/revision.txt)" = "$GITHUB_SHA"
+          grep -q 'src="/TermsAnalyzer/assets/' space/index.html
+          test -s space/TermsAnalyzer/models/classifier.onnx
+          test -s space/TermsAnalyzer/models/encoder.onnx
+          cat > space/README.md <<EOF
+          ---
+          title: TermsAnalyzer
+          emoji: 🔍
+          colorFrom: blue
+          colorTo: green
+          sdk: static
+          app_file: index.html
+          short_description: Review terms of service with Legal-BERT in your browser.
+          ---
+
+          # TermsAnalyzer
+
+          This Space mirrors the [GitHub Pages demo](https://sushantak17.github.io/TermsAnalyzer/) from [the tested commit](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA).
+          Choose **View sample report** for an instant example. The first analysis downloads up to 150 MB.
+          Pasted text and PDFs stay in your browser. Use public HTTPS links only.
+          If direct access fails, eligible URLs automatically go to [Jina Reader](https://jina.ai/reader/) for extraction. For private documents, use **Paste Text**.
+
+          [Legal-BERT](https://huggingface.co/nlpaueb/legal-bert-base-uncased) was fine-tuned on [TOS_Dataset](https://huggingface.co/datasets/CodeHima/TOS_Dataset).
+          [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) retrieves examples from [ToS;DR](https://tosdr.org).
+          Check predictions against the original document.
+          EOF
+      - name: Mirror the tested site to Hugging Face
+        uses: huggingface/hub-sync@0a256d5f9129c1073dcd6ed93daf1a501cf98462
+        with:
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: Sushantak17/TermsAnalyzer
+          subdirectory: space
+          repo_type: space
+          trusted_publishing: true
+          hf_version: 2.9.0
+      - name: Verify the live Space and confirm both revisions
+        env:
+          PAGES: ${{ steps.pages.outputs.page_url }}
+          SPACE: https://sushantak17-termsanalyzer.static.hf.space
+        run: |
+          entry=$(sed -n 's/.*src="\(\/TermsAnalyzer\/assets\/[^"]*\.js\)".*/\1/p' space/index.html)
+          test -n "$entry"
+          for attempt in {1..30}; do
+            if [ "$(curl -fsSL --max-time 10 "$SPACE/revision.txt?v=$GITHUB_SHA")" = "$GITHUB_SHA" ] &&
+               curl -fsSL --max-time 15 "$SPACE/?v=$GITHUB_SHA" | grep -Fq "$entry" &&
+               curl -fsSL --max-time 20 "$SPACE$entry" | cmp - "space$entry" &&
+               curl -fsSL --max-time 20 "$SPACE/TermsAnalyzer/models/cases.json?v=$GITHUB_SHA" | cmp - space/TermsAnalyzer/models/cases.json &&
+               [ "$(curl -fsSL --max-time 10 "${PAGES%/}/revision.txt?v=$GITHUB_SHA")" = "$GITHUB_SHA" ]; then
+              echo "Verified both sites at $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::The live sites do not match the tested build."
           exit 1
