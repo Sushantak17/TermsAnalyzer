@@ -27,7 +27,14 @@ The demo handles English text up to 100,000 characters and text PDFs up to 20 MB
 
 ### Model validation
 
-On the same 980 held-out, pre-segmented examples, the original classifier scored 84.1% accuracy and 0.822 macro F1. The 8-bit ONNX export scored 85.1% and 0.833 respectively in local ONNX Runtime. Class labels agreed on 95.1% of examples. These measurements exclude extraction, segmentation and retrieval.
+The local comparison uses the same tokenized clauses for the original PyTorch classifier and its 8-bit ONNX export.
+
+| Evaluation set | PyTorch accuracy / macro F1 | ONNX accuracy / macro F1 | Label agreement |
+|---|---|---|---|
+| Original test split (980 rows) | 84.08% / 0.822 | 85.10% / 0.833 | 95.10% |
+| Unique test texts absent from training and validation (929 rows) | 83.96% / 0.820 | 85.25% / 0.834 | 95.05% |
+
+The original split contains 50 rows whose exact text appears in training or validation. Removing those and one further duplicate leaves 929 clauses. Similar wording or clauses from the same company may still cross splits. These scores exclude extraction, segmentation and retrieval. To reproduce locally, run `python scripts/evaluate_browser.py` with the processed splits, trained checkpoint, exported classifier, project dependencies and ONNX Runtime available.
 
 ### Deployment and rollback
 
@@ -155,7 +162,7 @@ Features: risk classification, RAG explanations, clause filtering, and in-page h
 | Recall | **0.8096** | 0.8184 | 0.8265 |
 | Training Time | **45.8 min** | 108.6 min | 25.7 min |
 
-> **Note:** Models were compared using **validation set** metrics for model selection (test set reserved for final unbiased evaluation). DistilBERT achieves the highest validation F1 (0.831) while being 2× faster than Legal-BERT and 4× faster than BERT-base. The production model uses Legal-BERT (fine-tuned for 5 epochs) for its domain robustness on complex legal text.
+> **Note:** Models were compared using **validation set** metrics for model selection. DistilBERT achieves the highest validation F1 (0.831) while being 2× faster than Legal-BERT and 4× faster than BERT-base. The production model uses Legal-BERT (fine-tuned for 5 epochs) for its domain robustness on complex legal text.
 
 ### Production Model (Legal-BERT, 5 epochs)
 
@@ -166,7 +173,7 @@ Features: risk classification, RAG explanations, clause filtering, and in-page h
 | Unfair | 0.854 | 0.733 | 0.789 | 240 |
 | **Macro Avg** | **0.828** | **0.820** | **0.822** | **980** |
 
-**Overall Accuracy:** 84.1% on 980 held-out test samples.
+**Overall Accuracy:** 84.1% on the original 980-row test split. See [model validation](#model-validation) for the exact-text overlap check.
 
 ---
 
