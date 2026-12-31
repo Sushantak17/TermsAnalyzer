@@ -1,0 +1,113 @@
+name: Chrome extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - 'frontend/src/browser/analysis.js'
+      - 'frontend/src/browser/inference.worker.js'
+      - 'frontend/package*.json'
+      - 'frontend/scripts/build-extension.mjs'
+      - 'frontend/tests/extension.mjs'
+      - 'scripts/fetch-models.sh'
+      - 'scripts/package_extension.py'
+      - '.github/workflows/extension.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-extension-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Check extension and shared inference code
+        run: |
+          npm run lint -- --deny-warnings
+          npm test
+          cd ..
+          frontend/node_modules/.bin/oxlint --deny-warnings extension
+      - name: Fetch checksummed models
+        run: ../scripts/fetch-models.sh
+      - name: Build self-contained ZIP
+        id: package
+        env:
+          EXTENSION_BUILD: ${{ github.run_number }}
+        run: |
+          npm run package:extension
+          echo "version=$(node -p "require('./dist-extension/manifest.json').version")" >> "$GITHUB_OUTPUT"
+      - run: npx playwright install --with-deps chromium
+      - name: Load the ZIP in Chromium and test offline analysis
+        run: npm run test:extension
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: chrome-release
+          path: frontend/dist-chrome/
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: chrome-release
+      - name: Publish the tested extension and verify downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          tag="chrome-v$VERSION"
+          sha256sum -c TermsAnalyzer-Chrome.zip.sha256
+          cat > notes.md <<'NOTES'
+          **Download TermsAnalyzer-Chrome.zip** from Assets. It includes the browser models and runtime (about 90 MB). No Python service, API key or model download is required.
+
+          1. Extract the ZIP to a permanent folder.
+          2. Open chrome://extensions in Chrome 120 or newer and enable Developer mode.
+          3. Choose Load unpacked and select the folder containing manifest.json.
+          4. Open a policy, click the TermsAnalyzer toolbar icon, then choose Analyze This Page.
+
+          **Update an existing installation** by replacing the contents of the original folder with this release, then pressing Reload on the extension card. Unpacked installations require this manual step.
+
+          The extension reads the current tab only after you grant access. Analysis runs on your device. Review the original policy before relying on predictions.
+          NOTES
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --latest \
+              --title "TermsAnalyzer for Chrome v$VERSION" --notes-file notes.md \
+              TermsAnalyzer-Chrome.zip TermsAnalyzer-Chrome.zip.sha256
+          fi
+          gh release download "$tag" --dir downloaded --pattern 'TermsAnalyzer-Chrome.zip*'
+          cmp TermsAnalyzer-Chrome.zip downloaded/TermsAnalyzer-Chrome.zip
+          cmp TermsAnalyzer-Chrome.zip.sha256 downloaded/TermsAnalyzer-Chrome.zip.sha256
+          echo "[Chrome v$VERSION](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

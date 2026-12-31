@@ -24,3 +24,5 @@ report/
 frontend/public/models/
 frontend/test-results/
 frontend/playwright-report/
+frontend/dist-extension/
+frontend/dist-chrome/

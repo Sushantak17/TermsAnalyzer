@@ -13,7 +13,7 @@
       <img src="../icons/icon-48.png" alt="TermsAnalyzer" width="24" height="24">
       <span class="logo-text">TermsAnalyzer</span>
     </div>
-    <span class="version">v1.0</span>
+    <span class="version"></span>
   </header>
 
   <!-- Landing / Analyze View -->
@@ -21,10 +21,12 @@
     <div class="landing-content">
       <div class="landing-icon">🔍</div>
       <h2>Analyze This Page</h2>
-      <p class="landing-desc">Scan the current page for unfair Terms of Service or Privacy Policy clauses using AI.</p>
+      <p class="landing-desc">Review the visible terms on this page. The models run on your device. No page text or URL is sent to an analysis service.</p>
       <button id="analyze-btn" class="btn-primary">
         Analyze This Page
       </button>
+      <p class="landing-hint">On a new tab, click the TermsAnalyzer toolbar icon to grant access first.</p>
+      <p class="landing-hint"><a href="https://github.com/Sushantak17/TermsAnalyzer/releases/latest" target="_blank" rel="noreferrer">Releases and updates</a></p>
     </div>
   </section>
 
@@ -33,7 +35,7 @@
     <div class="loading-content">
       <div class="spinner"></div>
       <p class="loading-text">Analyzing page...</p>
-      <p class="loading-sub" id="loading-status">Extracting text from page</p>
+      <p class="loading-sub" role="status" id="loading-status">Extracting text from page</p>
     </div>
   </section>
 
@@ -42,7 +44,7 @@
     <div class="error-content">
       <div class="error-icon">⚠️</div>
       <h3 id="error-title">Analysis Failed</h3>
-      <p id="error-message">Could not connect to the backend server.</p>
+      <p id="error-message">Open a webpage and try again.</p>
       <button id="retry-btn" class="btn-primary">Try Again</button>
     </div>
   </section>
@@ -92,6 +94,8 @@
     <!-- Summary Text -->
     <div id="summary-text" class="summary-text"></div>
 
+    <p class="landing-hint" style="margin: 0 16px">AI predictions can be wrong. Check the original wording.</p>
+
     <!-- Actions -->
     <div class="actions-row">
       <button id="highlight-btn" class="btn-secondary">
@@ -104,6 +108,8 @@
         <span class="btn-icon">↻</span> New
       </button>
     </div>
+
+    <p id="highlight-status" role="status"></p>
 
     <!-- Filter Tabs -->
     <div class="filter-tabs">

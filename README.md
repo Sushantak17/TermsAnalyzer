@@ -11,7 +11,7 @@ TermsAnalyzer automatically reads ToS/Privacy Policy documents, identifies poten
 
 ---
 
-[**Try the live demo**](https://sushantak17.github.io/TermsAnalyzer/) · [CI/CD runs](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) · [Browser models](https://github.com/Sushantak17/TermsAnalyzer/releases/tag/browser-models-v1)
+[**Download the Chrome extension**](https://github.com/Sushantak17/TermsAnalyzer/releases/latest/download/TermsAnalyzer-Chrome.zip) · [**Try the live demo**](https://sushantak17.github.io/TermsAnalyzer/) · [CI/CD runs](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) · [Browser models](https://github.com/Sushantak17/TermsAnalyzer/releases/tag/browser-models-v1)
 
 [![Test and deploy](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/pages.yml) [![Site uptime](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/uptime.yml/badge.svg)](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/uptime.yml)
 
@@ -149,15 +149,23 @@ Open `http://localhost:5173` — paste a ToS URL, upload a PDF, or paste text di
 
 ## Browser Extension
 
-Analyze any ToS/Privacy Policy page directly in Chrome:
+[Download TermsAnalyzer-Chrome.zip](https://github.com/Sushantak17/TermsAnalyzer/releases/latest/download/TermsAnalyzer-Chrome.zip) · [Release notes and SHA-256](https://github.com/Sushantak17/TermsAnalyzer/releases/latest) · [Build history](https://github.com/Sushantak17/TermsAnalyzer/actions/workflows/extension.yml)
 
-1. Start the backend: `uvicorn --app-dir backend server:app --port 8000`
-2. Go to `chrome://extensions` → enable **Developer mode**
-3. Click **Load unpacked** → select the `extension/` folder
-4. Navigate to any ToS page and click the TermsAnalyzer icon
-5. Click **"Analyze This Page"** in the side panel
+This Manifest V3 extension runs Legal-BERT and MiniLM on your device. The ZIP is about 90 MB and expands to about 150 MB. The models, tokenizer files, reference cases and WebAssembly runtime are bundled, so you can analyze a loaded page without a server or network connection.
 
-Features: risk classification, RAG explanations, clause filtering, and in-page highlighting of flagged clauses.
+1. Extract **TermsAnalyzer-Chrome.zip** into a permanent folder. Use the release asset, not GitHub’s source code archive.
+2. In Chrome 120 or newer, open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+4. Open the policy you want to review. Click the TermsAnalyzer icon in Chrome’s Extensions menu or pin it to your toolbar.
+5. Select **Analyze This Page**. Review the risk breakdown, filter the clauses and expand similar cases. **Highlight in Page** marks flags, **Clear** removes them and **New** resets the panel.
+
+**Privacy and limits.** The toolbar action grants temporary access to the active tab. The extension reads text from the rendered page and runs inference locally. It does not send the page or its address to Jina Reader or a backend. Invoke the icon again on a new tab. Chrome restricts internal pages, the Web Store and some viewers. Text inside frames or collapsed sections may be missed. For PDFs or sections of very long pages, use the web app. Always review predictions against the source.
+
+**Updates.** Watch this repository for releases, or use **Releases and updates** in the panel. Extract the latest ZIP, replace the contents of the same folder and click **Reload** on its card in `chrome://extensions`. Refresh the policy page. Chrome does not silently update unpacked extensions.
+
+**CI/CD.** The [extension workflow](.github/workflows/extension.yml) checks pull requests and publishes on relevant pushes to main or manual runs on main. It builds a versioned ZIP, tests the extracted artifact in Chromium offline, publishes the tested ZIP and checksum, then downloads both for byte comparison. The manifest supplies major and minor versions. The workflow run number supplies the patch version. Keep model-only releases marked as non-latest to preserve the stable Chrome download link.
+
+For a local build, run `./scripts/fetch-models.sh` from the repository root. In `frontend`, run `npm ci`, `npm run package:extension`, `npx playwright install chromium` and `npm run test:extension`. Load `frontend/dist-extension/` for development. The release files are in `frontend/dist-chrome/`.
 
 ---
 

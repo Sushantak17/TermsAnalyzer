@@ -1,134 +1,106 @@
-/**
- * TermsAnalyzer — Side Panel Logic
- *
- * Handles: text extraction → API call → result rendering → in-page highlighting
- */
-
-const API_BASE = 'http://localhost:8000';
-
-// State
+// Read only the tab explicitly granted through the extension toolbar action.
 let currentResults = null;
-let currentTabId = null;
-let highlightsActive = false;
+let source = null;
+let worker = null;
+let generation = 0;
+const views = document.querySelectorAll('.view');
+const status = document.getElementById('highlight-status');
+const permissionHelp = 'Open an ordinary webpage and click the TermsAnalyzer toolbar icon on that tab, then try again. Chrome protects internal pages and the Web Store.';
 
-// DOM refs
-const views = {
-  landing: document.getElementById('landing'),
-  loading: document.getElementById('loading'),
-  error: document.getElementById('error'),
-  results: document.getElementById('results'),
-};
-
-
-// ==================== View Management ====================
-
+document.querySelector('.version').textContent = 'v' + chrome.runtime.getManifest().version;
 function showView(name) {
-  Object.values(views).forEach(v => v.classList.remove('active'));
-  views[name].classList.add('active');
+  for (const view of views) view.classList.toggle('active', view.id === name);
 }
-
-
-// ==================== Analyze Button ====================
-
-document.getElementById('analyze-btn').addEventListener('click', async () => {
-  await startAnalysis();
-});
-
-document.getElementById('retry-btn').addEventListener('click', async () => {
-  await startAnalysis();
-});
-
-document.getElementById('new-analysis-btn').addEventListener('click', async () => {
-  // Clear highlights on the page
-  if (highlightsActive && currentTabId) {
-    try {
-      await chrome.tabs.sendMessage(currentTabId, { type: 'CLEAR_HIGHLIGHTS' });
-    } catch (e) { /* tab may have navigated */ }
-  }
-  highlightsActive = false;
-  currentResults = null;
-  chrome.runtime.sendMessage({ type: 'CLEAR_BADGE' });
-  showView('landing');
-});
-
-
-async function startAnalysis() {
-  showView('loading');
-  updateLoadingStatus('Extracting text from page');
-
-  try {
-    // 1. Get active tab
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) throw new Error('No active tab found');
-    currentTabId = tab.id;
-
-    // Check if we can access this page
-    if (tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://') || tab.url.startsWith('about:')) {
-      throw new Error('Cannot analyze browser internal pages. Please navigate to a website.');
-    }
-
-    // 2. Send URL to backend (same endpoint as the web app — uses trafilatura)
-    const pageTitle = tab.title || 'Unknown Page';
-    updateLoadingStatus('Sending to AI for analysis...');
-
-    const apiResponse = await fetch(`${API_BASE}/api/analyze/url`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: tab.url }),
-    });
-
-    if (!apiResponse.ok) {
-      const errData = await apiResponse.json().catch(() => ({}));
-      throw new Error(errData.detail || `Server error: ${apiResponse.status}`);
-    }
-
-    updateLoadingStatus('Rendering results...');
-    const data = await apiResponse.json();
-
-    // 5. Store and render
-    currentResults = data;
-    renderResults(data, pageTitle);
-
-    // 6. Update badge
-    chrome.runtime.sendMessage({
-      type: 'UPDATE_BADGE',
-      risk: data.summary.overall_risk,
-    });
-
-    showView('results');
-
-  } catch (err) {
-    showError(err.message);
-  }
-}
-
-
-// ==================== Loading Status ====================
-
-function updateLoadingStatus(text) {
-  document.getElementById('loading-status').textContent = text;
-}
-
-function sleep(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-
-// ==================== Error ====================
-
 function showError(message) {
-  let title = 'Analysis Failed';
-  if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
-    title = 'Backend Not Running';
-    message = 'Could not connect to the TermsAnalyzer server. Make sure it\'s running on localhost:8000.\n\nRun: uvicorn server:app --port 8000';
-  }
-  document.getElementById('error-title').textContent = title;
   document.getElementById('error-message').textContent = message;
   showView('error');
 }
+function send(target, type, extra = {}) {
+  return chrome.tabs.sendMessage(target.tabId, { type, ...extra }, { documentId: target.documentId });
+}
 
+function reset() {
+  generation++;
+  worker?.terminate();
+  worker = null;
+  if (source) {
+    send(source, 'CLEAR_HIGHLIGHTS').catch(() => {});
+    chrome.action.setBadgeText({ tabId: source.tabId, text: '' }).catch(() => {});
+  }
+  source = null;
+  currentResults = null;
+  status.textContent = '';
+  document.getElementById('clause-list').replaceChildren();
+  showView('landing');
+}
 
-// ==================== Render Results ====================
+window.addEventListener('pagehide', reset);
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  if (source && source.windowId === windowId && source.tabId !== tabId) reset();
+});
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (source?.tabId === tabId && (change.status === 'loading' || change.url)) reset();
+});
+chrome.tabs.onRemoved.addListener(tabId => {
+  if (source?.tabId === tabId) reset();
+});
+
+async function startAnalysis() {
+  reset();
+  const request = generation;
+  showView('loading');
+  const progress = document.getElementById('loading-status');
+  progress.textContent = 'Reading this page…';
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (request !== generation) return;
+    if (!tab?.url || !/^https?:\/\//i.test(tab.url)) return showError(permissionHelp);
+    const [{ documentId }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id }, files: ['content-script.js'],
+    });
+    if (request !== generation) return;
+    source = { tabId: tab.id, windowId: tab.windowId, documentId };
+    const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
+    if (request !== generation) return;
+    if (active?.id !== tab.id) return reset();
+    const page = await send(source, 'EXTRACT_TEXT');
+    if (request !== generation) return;
+    if (page.error) return showError(page.error);
+    if (!page.text) return showError('No readable text found. Open a policy page and try again.');
+    progress.textContent = 'Starting the on-device model…';
+    worker = new Worker(chrome.runtime.getURL('worker.js'), { type: 'module' });
+    worker.onerror = () => {
+      if (request === generation) showError('The local model could not start. Reload the extension and try again.');
+    };
+    worker.onmessage = ({ data }) => {
+      if (request !== generation) return;
+      if (data.message) {
+        progress.textContent = data.message.replace('110 MB on first use', 'on device');
+        return;
+      }
+      worker.terminate();
+      worker = null;
+      if (data.error) return showError(data.error);
+      currentResults = data.result;
+      renderResults(currentResults, page.title);
+      const risk = currentResults.summary.overall_risk;
+      const [text, color] = {
+        'Low Risk': ['✓', '#15803D'], 'Medium Risk': ['~', '#A16207'],
+        'High Risk': ['!', '#DC2626'], 'Very High Risk': ['!!', '#991B1B'],
+      }[risk];
+      chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color });
+      chrome.action.setBadgeText({ tabId: tab.id, text });
+      showView('results');
+    };
+    worker.postMessage(page.text);
+  } catch {
+    if (request === generation) showError(permissionHelp);
+  }
+}
+
+document.getElementById('analyze-btn').addEventListener('click', startAnalysis);
+document.getElementById('retry-btn').addEventListener('click', startAnalysis);
+document.getElementById('new-analysis-btn').addEventListener('click', reset);
 
 function renderResults(data, pageTitle) {
   const { clauses, summary, summary_text } = data;
@@ -162,12 +134,11 @@ function renderResults(data, pageTitle) {
   // Clause list
   renderClauses(clauses, 'all');
 
-  // Reset highlight state
-  highlightsActive = false;
-  document.getElementById('highlight-btn').style.display = '';
-  document.getElementById('clear-highlight-btn').style.display = 'none';
+  setHighlights(false);
+  for (const tab of document.querySelectorAll('.filter-tab')) {
+    tab.classList.toggle('active', tab.dataset.filter === 'all');
+  }
 }
-
 
 function renderClauses(clauses, filter) {
   const list = document.getElementById('clause-list');
@@ -266,48 +237,41 @@ document.addEventListener('click', (e) => {
 });
 
 
-// ==================== Highlight Button ====================
+function setHighlights(active) {
+  document.getElementById('highlight-btn').style.display = active ? 'none' : '';
+  document.getElementById('clear-highlight-btn').style.display = active ? '' : 'none';
+}
 
 document.getElementById('highlight-btn').addEventListener('click', async () => {
-  if (!currentResults || !currentTabId) return;
-
+  const target = source;
+  if (!currentResults || !target) return;
   try {
-    // Inject content script (idempotent due to __termsanalyzerInjected guard)
-    await chrome.scripting.executeScript({
-      target: { tabId: currentTabId },
-      files: ['content-script.js']
+    const clauses = currentResults.clauses.map(({ clause, label }) => ({ clause, label }));
+    const flagged = clauses.filter(c => c.label !== 'fair').length;
+    if (!flagged) {
+      status.textContent = 'No flagged clauses to highlight.';
+      return;
+    }
+    await chrome.scripting.insertCSS({
+      target: { tabId: target.tabId, documentIds: [target.documentId] },
+      files: ['highlights.css'],
     });
-
-    await sleep(100);
-
-    const response = await chrome.tabs.sendMessage(currentTabId, {
-      type: 'HIGHLIGHT_CLAUSES',
-      clauses: currentResults.clauses,
-    });
-
-    highlightsActive = true;
-    document.getElementById('highlight-btn').style.display = 'none';
-    document.getElementById('clear-highlight-btn').style.display = '';
-
-  } catch (e) {
-    console.error('Highlight error:', e);
+    const result = await send(target, 'HIGHLIGHT_CLAUSES', { clauses });
+    if (source !== target) return;
+    if (result.error) throw new Error(result.error);
+    setHighlights(result.highlighted > 0);
+    status.textContent = 'Highlighted ' + result.highlighted + ' of ' + flagged + ' flagged clauses.';
+  } catch {
+    status.textContent = 'The page changed or access expired. Click the extension icon and analyze again.';
   }
 });
 
 document.getElementById('clear-highlight-btn').addEventListener('click', async () => {
-  if (!currentTabId) return;
-
-  try {
-    await chrome.tabs.sendMessage(currentTabId, { type: 'CLEAR_HIGHLIGHTS' });
-  } catch (e) { /* page may have navigated */ }
-
-  highlightsActive = false;
-  document.getElementById('highlight-btn').style.display = '';
-  document.getElementById('clear-highlight-btn').style.display = 'none';
+  if (!source) return;
+  await send(source, 'CLEAR_HIGHLIGHTS').catch(() => {});
+  setHighlights(false);
+  status.textContent = '';
 });
-
-
-// ==================== Helpers ====================
 
 function escapeHtml(text) {
   const div = document.createElement('div');

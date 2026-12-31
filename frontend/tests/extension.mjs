@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { chromium, expect } from "@playwright/test";
+
+const zip = resolve(process.env.EXTENSION_ZIP || "dist-chrome/TermsAnalyzer-Chrome.zip");
+const path = await mkdtemp(resolve(tmpdir(), "termsanalyzer-test-"));
+execFileSync("python3", ["-m", "zipfile", "-e", zip, path]);
+const context = await chromium.launchPersistentContext("", {
+  channel: "chromium",
+  headless: true,
+  args: ["--enable-unsafe-extension-debugging", "--disable-extensions-except=" + path,
+    "--load-extension=" + path],
+});
+try {
+  const service = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
+  const id = new URL(service.url()).hostname;
+  const manifest = await service.evaluate(() => chrome.runtime.getManifest());
+  assert.deepEqual(manifest.permissions.sort(), ["activeTab", "scripting", "sidePanel"].sort());
+  assert.equal(manifest.host_permissions, undefined);
+  console.log("Loaded extension", manifest.version);
+  // Drive the packaged side-panel document in a background tab. Chromium's toolbar
+  // action grants the real activeTab permission and opens the native panel separately.
+  const panel = context.pages()[0];
+  panel.on("pageerror", error => console.error(error.message));
+  panel.on("console", msg => { if (msg.type() === "error") console.error(msg.text()); });
+  const outgoing = [];
+  const url = "https://example.org/terms";
+  const clause = "We reserve the right to terminate your account at any time without prior notice or explanation.";
+  await context.route(/^https?:/, route => {
+    if (route.request().url() !== url || !route.request().isNavigationRequest()) {
+      outgoing.push(route.request().url());
+      return route.abort();
+    }
+    return route.fulfill({ contentType: "text/html", body:
+      '<title>Test Terms</title><main><nav>Ignore this navigation bar with many extra words in it.</nav>' +
+      '<p>We reserve the right to <strong>terminate your account</strong> at any time without prior notice or explanation.</p>' +
+      '<p hidden>We may change these terms without giving you any prior notice.</p></main>' });
+  });
+  await panel.goto("chrome-extension://" + id + "/" + manifest.side_panel.default_path);
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.bringToFront();
+  const click = selector => panel.locator(selector).evaluate(button => button.click());
+  await click("#analyze-btn");
+  await expect(panel.locator("#error.active")).toBeVisible();
+  console.log("Page access denied before toolbar click");
+  const browserSession = await context.browser().newBrowserCDPSession();
+  const { targetInfos } = await browserSession.send("Target.getTargets", { filter: [{ type: "tab" }] });
+  const targetInfo = targetInfos.find(t => t.url === url);
+  await browserSession.send("Extensions.triggerAction", { id, targetId: targetInfo.targetId });
+  await context.setOffline(true);
+
+  await click("#retry-btn");
+  await panel.locator("#results.active, #error.active").waitFor({ timeout: 90000 });
+  if (await panel.locator("#error.active").count()) throw Error(await panel.locator("#error-message").innerText());
+  await expect(panel.locator("#stat-total")).toHaveText("1");
+  await expect(panel.locator(".clause-text")).toHaveText(clause);
+  await expect(panel.locator(".explanation-item")).toHaveCount(3);
+  await expect.poll(() => service.evaluate(async () =>
+    (await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] })).length
+  )).toBeGreaterThan(0);
+  console.log("Offline inference and retrieval passed");
+  await click('[data-filter="fair"]');
+  await expect(panel.locator(".clause-card")).toHaveCount(0);
+  await click('[data-filter="all"]');
+  await click("#highlight-btn");
+  await expect(panel.locator("#highlight-status")).toHaveText("Highlighted 1 of 1 flagged clauses.");
+  const highlight = () => page.evaluate(() => [...CSS.highlights.values()].flatMap(group => [...group].map(range => range.toString())));
+  assert.deepEqual(await highlight(), [clause]);
+  await click("#clear-highlight-btn");
+  await expect(panel.locator("#highlight-status")).toHaveText("");
+  assert.deepEqual(await highlight(), []);
+  await click("#highlight-btn");
+  await expect(panel.locator("#highlight-status")).toHaveText("Highlighted 1 of 1 flagged clauses.");
+  await click("#new-analysis-btn");
+  await expect.poll(highlight).toEqual([]);
+  await expect(panel.locator("#landing.active")).toBeVisible();
+  assert.deepEqual(outgoing, []);
+  console.log("Filtering, inline highlights, cleanup and network isolation passed");
+} finally {
+  await context.close();
+  await rm(path, { recursive: true, force: true });
+}

@@ -1,7 +1,6 @@
 /* TermsAnalyzer — Side Panel Styles */
 /* Premium dark theme matching the main app aesthetic */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 * {
   margin: 0;
@@ -10,7 +9,7 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: #0F172A;
   color: #E2E8F0;
   width: 100%;
@@ -54,7 +53,7 @@ body {
 
 .version {
   font-size: 10px;
-  color: #64748B;
+  color: #A5B4FC;
   background: rgba(100, 116, 139, 0.15);
   padding: 2px 6px;
   border-radius: 4px;
@@ -107,7 +106,7 @@ body {
 }
 
 .landing-hint {
-  color: #475569;
+  color: #A5B4FC;
   font-size: 11px;
   margin-top: 16px;
 }
@@ -222,7 +221,7 @@ body {
 
 .loading-sub {
   font-size: 12px;
-  color: #64748B;
+  color: #A5B4FC;
   animation: fadeIn 0.5s;
 }
 
@@ -307,7 +306,7 @@ body {
 
 .page-title {
   font-size: 11px;
-  color: #64748B;
+  color: #A5B4FC;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -345,7 +344,7 @@ body {
 
 .stat-label {
   font-size: 10px;
-  color: #64748B;
+  color: #A5B4FC;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-top: 2px;
@@ -408,7 +407,7 @@ body {
   background: transparent;
   border: 1px solid rgba(51, 65, 85, 0.4);
   border-radius: 6px;
-  color: #64748B;
+  color: #A5B4FC;
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -475,7 +474,7 @@ body {
 
 .clause-confidence {
   font-size: 11px;
-  color: #64748B;
+  color: #A5B4FC;
 }
 
 .clause-text {
@@ -548,7 +547,7 @@ body {
 }
 
 .explanation-similarity {
-  color: #64748B;
+  color: #A5B4FC;
   font-size: 10px;
 }
 
@@ -574,3 +573,8 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(99, 102, 241, 0.5);
 }
+
+#highlight-status { padding: 0 16px; color: #CBD5E1; font-size: 12px; }
+#highlight-status:empty { display: none; }
+.landing-hint { max-width: 275px; font-size: 12px; }
+.landing-hint a { color: inherit; }

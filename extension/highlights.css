@@ -1,0 +1,8 @@
+::highlight(termsanalyzer-unfair) {
+  background-color: #fecaca;
+  color: #7f1d1d;
+}
+::highlight(termsanalyzer-potentially_unfair) {
+  background-color: #fef08a;
+  color: #713f12;
+}
