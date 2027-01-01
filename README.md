@@ -165,8 +165,10 @@ This Manifest V3 extension runs Legal-BERT and MiniLM on your device. The ZIP is
 1. Extract **TermsAnalyzer-Chrome.zip** into a permanent folder. Use the release asset, not GitHub’s source code archive.
 2. In Chrome 120 or newer, open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
-4. Open the policy you want to review. Click the TermsAnalyzer icon in Chrome’s Extensions menu or pin it to your toolbar.
+4. Open the policy you want to review. Click the purple TermsAnalyzer icon in Chrome’s toolbar or select TermsAnalyzer from the Extensions menu (the puzzle piece).
 5. Select **Analyze This Page**. Use **Overview** for risk and reading level, **Document** for the analyzed text, **Clauses** for the full list and **Ask AI** to search the clauses. Review the risk breakdown, filter the clauses and expand similar cases. **Highlight in Page** marks flags, **Clear** removes them and **New** resets the panel.
+
+If you select **Analyze This Page** before granting access, the panel shows **Allow access to this tab**. Click the TermsAnalyzer icon on that tab to start the requested analysis automatically. Choose **Cancel** to clear the request.
 
 **Privacy and limits.** The toolbar action grants temporary access to the active tab. The extension reads text from the rendered page and runs inference locally. It does not send the page or its address to Jina Reader or a backend. Invoke the icon again on a new tab. Chrome restricts internal pages, the Web Store and some viewers. Text inside frames or collapsed sections may be missed. For PDFs or sections of very long pages, use the web app. Always review predictions against the source.
 

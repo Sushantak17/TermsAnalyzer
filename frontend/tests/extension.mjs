@@ -64,15 +64,27 @@ try {
   await page.bringToFront();
   const click = selector => panel.locator(selector).evaluate(button => button.click());
   await click("#analyze-btn");
-  await expect(panel.locator("#error.active")).toBeVisible();
-  console.log("Page access denied before toolbar click");
+  await expect(panel.locator("#access.active")).toBeVisible();
+  await expect(panel.locator("#error")).not.toBeVisible();
+  assert(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const browserSession = await context.browser().newBrowserCDPSession();
   const { targetInfos } = await browserSession.send("Target.getTargets", { filter: [{ type: "tab" }] });
   const targetInfo = targetInfos.find(t => t.url === url);
-  await browserSession.send("Extensions.triggerAction", { id, targetId: targetInfo.targetId });
+  const otherInfo = targetInfos.find(t => t.url === secondUrl);
   await context.setOffline(true);
-
-  await click("#retry-btn");
+  await other.bringToFront();
+  await expect(panel.locator("#landing.active")).toBeVisible();
+  await click("#analyze-btn");
+  await expect(panel.locator("#access.active")).toBeVisible();
+  await click("#cancel-access");
+  await browserSession.send("Extensions.triggerAction", { id, targetId: otherInfo.targetId });
+  await expect(panel.locator("#page-hint")).toHaveText("Privacy");
+  await expect(panel.locator("#landing.active")).toBeVisible();
+  await page.bringToFront();
+  await expect(panel.locator("#access.active")).toBeVisible();
+  await browserSession.send("Extensions.triggerAction", { id, targetId: targetInfo.targetId });
+  await expect(panel.locator("#access")).not.toBeVisible();
+  console.log("Toolbar access resumes only the requested tab and respects cancellation");
   await panel.locator("#results.active, #error.active").waitFor({ timeout: 90000 });
   if (await panel.locator("#error.active").count()) throw Error(await panel.locator("#error-message").innerText());
   await expect(panel.locator("#review-text")).toHaveValue(webText);
@@ -120,8 +132,6 @@ try {
   await expect(panel.locator("#landing.active")).toBeVisible();
   await expect(panel.locator("#review-text")).toHaveValue("");
   await expect(panel.locator(".clause-card")).toHaveCount(0);
-  const otherInfo = targetInfos.find(t => t.url === secondUrl);
-  await browserSession.send("Extensions.triggerAction", { id, targetId: otherInfo.targetId });
   await click("#analyze-btn");
   await expect(panel.locator("#loading.active, #results.active")).toBeVisible();
   await page.bringToFront();
@@ -183,6 +193,11 @@ try {
   await expect.poll(highlight).toEqual([]);
   await expect(panel.locator("#landing.active")).toBeVisible();
   await expect(panel.locator("#other-tabs")).not.toBeVisible();
+  await page.locator("main").evaluate(node => node.replaceChildren());
+  await click("#analyze-btn");
+  await expect(panel.locator("#error.active")).toBeVisible();
+  await expect(panel.locator("#error-message")).toContainText("No readable text");
+  await expect(panel.locator("#access")).not.toBeVisible();
   assert.deepEqual(outgoing, []);
   console.log("Filtering, inline highlights, cleanup and network isolation passed");
 } finally {

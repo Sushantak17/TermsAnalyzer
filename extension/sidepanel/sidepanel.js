@@ -10,7 +10,8 @@ let source;
 let running;
 const views = document.querySelectorAll('.view');
 const status = document.getElementById('highlight-status');
-const permissionHelp = 'Open an ordinary webpage and click the TermsAnalyzer toolbar icon on that tab, then try again. Chrome protects internal pages and the Web Store.';
+const restrictedPage = 'Chrome didn’t allow access. Open a regular website outside the Chrome Web Store, or use Paste Text in the web app.';
+const readerFailed = 'The page reader couldn’t get the text. Refresh the page, click the TermsAnalyzer toolbar icon and analyze again. You can also use Paste Text in the web app.';
 
 document.querySelector('.version').textContent = 'v' + chrome.runtime.getManifest().version;
 function showView(name) {
@@ -35,7 +36,7 @@ async function goToTab(target) {
 function otherReports() {
   const list = document.getElementById('open-reports');
   list.replaceChildren();
-  if (!source || source.error) {
+  if (!source || source.error || source.awaitingAccess) {
     for (const target of sessions.values()) {
       if (!target.title || target.error || target === source) continue;
       const button = document.createElement('button');
@@ -96,7 +97,10 @@ async function pageHint(tabId) {
 }
 
 chrome.runtime.onMessage.addListener(message => {
-  if (message.type === 'TOOLBAR_OPEN' && activeId === message.tabId && !source) pageHint(activeId);
+  if (message.type !== 'TOOLBAR_OPEN' || activeId !== message.tabId) return;
+  if (!source) pageHint(activeId);
+  // A toolbar click alone must never start a new analysis.
+  else if (source.awaitingAccess && source.tabId === activeId) readPage(source, true);
 });
 
 function display() {
@@ -114,6 +118,8 @@ function display() {
   if (!source) {
     showView('landing');
     if (activeId !== undefined) pageHint(activeId);
+  } else if (source.awaitingAccess) {
+    showView('access');
   } else if (source.error) {
     document.getElementById('error-message').textContent = source.error;
     showView('error');
@@ -230,12 +236,25 @@ async function startAnalysis() {
   discard(tabId);
   const target = { tabId, view: 'report', expanded: new Set(), filter: 'all', progress: 'Reading this page…' };
   sessions.set(tabId, target);
+  await readPage(target, false);
+}
+
+async function readPage(target, afterGrant) {
+  const { tabId } = target;
+  target.awaitingAccess = false;
   display();
   try {
     const [tab] = await chrome.tabs.query({ active: true, windowId });
     if (!valid(target)) return;
     if (tab?.id !== tabId) return discard(tabId);
-    if (!tab.url || !/^https?:\/\//i.test(tab.url)) return fail(target, permissionHelp);
+    // Without activeTab Chrome withholds the URL. Wait for an explicit toolbar click.
+    if (!tab.url && !afterGrant) {
+      target.awaitingAccess = true;
+      return display();
+    }
+    if (!/^https?:\/\//i.test(tab.url || '') || new URL(tab.url).hostname === 'chromewebstore.google.com') {
+      return fail(target, restrictedPage);
+    }
     const [{ documentId }] = await chrome.scripting.executeScript({
       target: { tabId }, files: ['content-script.js'],
     });
@@ -250,12 +269,15 @@ async function startAnalysis() {
     target.pending = page.text;
     progress(target, 'Waiting for another tab to finish…');
     runNext();
-  } catch {
-    if (valid(target)) fail(target, permissionHelp);
+  } catch (error) {
+    if (!valid(target)) return;
+    const blocked = !target.documentId && /cannot access|permission|extensions gallery/i.test(error.message);
+    fail(target, blocked ? restrictedPage : readerFailed);
   }
 }
 
 document.getElementById('analyze-btn').addEventListener('click', startAnalysis);
+document.getElementById('cancel-access').addEventListener('click', () => discard(activeId));
 document.getElementById('retry-btn').addEventListener('click', startAnalysis);
 document.getElementById('new-analysis-btn').addEventListener('click', () => discard(activeId));
 document.getElementById('review-text').addEventListener('focus', event => event.target.select());

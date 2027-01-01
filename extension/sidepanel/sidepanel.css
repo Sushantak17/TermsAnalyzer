@@ -65,9 +65,13 @@ h2>svg { color:var(--accent); background:var(--tint); padding:6px; width:30px; h
 .private { margin-top:14px; }
 .benefits { gap:16px; margin:21px 0 28px; flex-wrap:wrap; }
 .benefits svg,.private svg { width:15px; color:var(--accent); }
-#loading,#error { text-align:center; padding:28px 20px; margin:12px 0 24px; }
-#loading h2,#error h2 { justify-content:center; }
-#loading p,#error p { margin:12px 0; font-size:13px; color:var(--muted); }
+#loading,#error,#access { text-align:center; padding:28px 20px; margin:12px 0 24px; }
+#loading h2,#error h2,#access h2 { justify-content:center; }
+#loading p,#error p,#access p { margin:12px 0; font-size:13px; color:var(--muted); }
+#access img { display:block; margin:0 auto 16px; border-radius:9px; }
+#cancel-access { margin:auto; }
+#access strong { color:var(--ink); }
+#access p:last-of-type { color:var(--accent); font-weight:600; margin-bottom:20px; }
 .spinner { width:32px; height:32px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--accent); animation:spin 1s linear infinite; margin:0 auto 16px; }
 @keyframes spin { to {transform:rotate(360deg)} }
 
