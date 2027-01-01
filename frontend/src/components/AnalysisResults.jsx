@@ -101,7 +101,7 @@ export default function AnalysisResults({ data }) {
               Export Report
             </div>
             <p style={{ color: "var(--text-secondary)", marginBottom: "1.2rem", fontSize: "0.9rem" }}>
-              Download a professionally formatted PDF report of the complete analysis.
+              Save the summary, readability scores, every clause and its reference examples. Your browser creates the PDF on this device.
             </p>
             <ExportButtons data={data} />
           </div>

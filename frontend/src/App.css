@@ -108,8 +108,8 @@ svg { flex-shrink:0; }
 .dist-row { font-size:13px; margin-block:16px; }
 .dist-label { width:90px; text-align:right; }
 .dist-count { width:28px; }
-.dist-track,.read-bar-wrap,.conf-bar,.rag-sim { background:#edeef5; height:8px; border-radius:8px; overflow:hidden; }
-.dist-fill,.read-bar,.conf-fill,.rag-sim-fill { height:100%; background:#7766cf; border-radius:inherit; }
+.dist-track,.read-bar-wrap,.conf-bar { background:#edeef5; height:8px; border-radius:8px; overflow:hidden; }
+.dist-fill,.read-bar,.conf-fill { height:100%; background:#7766cf; border-radius:inherit; }
 .readability,.summary-text { padding:20px; border-radius:12px; background:#f7f7fd; margin-top:14px; }
 .read-gauge { position:relative; height:72px; }
 .read-gauge-text { position:absolute; inset:0; display:grid; place-items:center; font-weight:bold; color:var(--accent); }
@@ -139,7 +139,9 @@ svg { flex-shrink:0; }
 .rag-item { background:#f7f8fc; padding:14px; border-radius:10px; margin-top:12px; }
 .rag-company { font-weight:650; color:var(--text); }
 .rag-text { margin-top:8px; }
-.rag-sim { height:4px; margin-top:10px; }
+.score-guide { color:var(--text-secondary); font-size:14px; margin-bottom:16px; }
+.score-guide strong { color:var(--text); font-weight:600; }
+.export-buttons .analysis-note { margin-top:12px; }
 @media (max-width:740px) {
   .wide { display:none; }
   .hero p { max-width:490px; }

@@ -39,13 +39,3 @@ export async function analyzePdf(file) {
   }
   return res.json();
 }
-
-export async function downloadPdfReport(data) {
-  const res = await fetch(`${API_BASE}/api/report/pdf`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to generate PDF");
-  return res.blob();
-}

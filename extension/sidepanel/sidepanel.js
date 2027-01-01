@@ -399,7 +399,7 @@ function renderClauses(clauses, filter) {
     let html = `
       <div class="clause-header">
         <span>Clause ${numbers.get(clause)}</span><span class="clause-badge ${clause.label}">${labelText}</span>
-        <span class="clause-confidence">${Math.round(clause.confidence * 100)}%</span>
+        <span class="clause-confidence">${Math.round(clause.confidence * 100)}% confidence</span>
       </div>
       <p class="clause-text">${escapeHtml(clause.clause)}</p>
     `;
@@ -415,14 +415,14 @@ function renderClauses(clauses, filter) {
       html += `
         <div class="clause-explanations">
           <button class="explanation-toggle" aria-expanded="${open}" data-target="${id}">
-            ${open ? '▼' : '▶'} Similar cases (${clause.explanations.length})
+            ${open ? '▼' : '▶'} Reference examples (${clause.explanations.length})
           </button>
           <div class="explanation-list${open ? ' open' : ''}" id="${id}">
             ${clause.explanations.map(exp => `
               <div class="explanation-item">
                 <div class="explanation-meta">
                   <span class="explanation-company">${escapeHtml(exp.company)}</span>
-                  <span class="explanation-similarity">${Math.round(exp.similarity * 100)}% similar</span>
+                  <span class="explanation-similarity">${Math.round(exp.similarity * 100)}% similarity</span>
                 </div>
                 <p class="explanation-text">${escapeHtml(exp.explanation || exp.similar_clause)}</p>
               </div>
@@ -468,8 +468,8 @@ document.addEventListener('click', (e) => {
   if (isOpen) source.expanded.add(targetId);
   else source.expanded.delete(targetId);
   toggle.textContent = isOpen
-    ? `▼ Similar cases (${list.children.length})`
-    : `▶ Similar cases (${list.children.length})`;
+    ? `▼ Reference examples (${list.children.length})`
+    : `▶ Reference examples (${list.children.length})`;
 });
 
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Building2, ArrowUpRight } from "lucide-react";
+import { ChevronDown, Building2 } from "lucide-react";
 
 const LABELS = {
   fair: "Fair",
@@ -27,7 +27,7 @@ export default function ClauseCard({ clause, index }) {
           <div className="conf-bar">
             <div className="conf-fill" style={{ width: `${confPct}%` }} />
           </div>
-          <span className="conf-text">{confPct}%</span>
+          <span className="conf-text">{confPct}% model confidence</span>
         </div>
       </div>
       <div className="clause-body">{clause.clause}</div>
@@ -36,10 +36,11 @@ export default function ClauseCard({ clause, index }) {
         <div className="clause-rag">
           <button
             className="rag-toggle"
+            aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
           >
             <Building2 size={14} />
-            Similar clauses from known companies ({clause.explanations.length})
+            Reference examples ({clause.explanations.length})
             <ChevronDown
               size={16}
               className={`rag-chevron ${expanded ? "open" : ""}`}
@@ -55,16 +56,10 @@ export default function ClauseCard({ clause, index }) {
                       <span className="rag-company">{exp.company}</span>
                       <span className="rag-cat">{exp.category}</span>
                       <span className="rag-match">
-                        <ArrowUpRight size={12} />
-                        {simPct}% match
+                        {simPct}% similarity
                       </span>
                     </div>
-                    <div className="rag-text">{exp.explanation}</div>
-                    <div className="rag-sim">
-                      <div className="rag-sim-bar">
-                        <div className="rag-sim-fill" style={{ width: `${simPct}%` }} />
-                      </div>
-                    </div>
+                    <div className="rag-text">{exp.explanation || exp.similar_clause}</div>
                   </div>
                 );
               })}

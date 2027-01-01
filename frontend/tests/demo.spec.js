@@ -26,12 +26,18 @@ test("live classification, retrieval, safe highlighting and PDF export", async (
   await expect(page.locator(".highlight-box img")).toHaveCount(0);
   await page.getByRole("button", { name: "Clauses", exact: true }).click();
   await expect(page.locator(".rag-item")).toHaveCount(3);
+  await expect(page.locator(".conf-text")).toContainText("% model confidence");
+  await expect(page.locator(".rag-match").first()).toContainText("% similarity");
+  // A finished analysis must remain exportable if the browser loses its connection.
+  await page.context().setOffline(true);
   await page.getByRole("button", { name: "Export" }).click();
   const pending = page.waitForEvent("download");
   await page.getByText("Download PDF Report").click();
   const file = await pending;
   expect(file.suggestedFilename()).toMatch(/\.pdf$/);
   expect(await file.failure()).toBeNull();
+  await expect(page.getByRole("link", { name: "open the PDF" })).toHaveAttribute("href", /^blob:/);
+  await expect(page.locator(".export-buttons [role=alert]")).toHaveCount(0);
 });
 
 test("analyze a text PDF", async ({ page }) => {

@@ -91,6 +91,8 @@ try {
   await expect(panel.locator("#stat-total")).toHaveText("1");
   await expect(panel.locator(".clause-text")).toHaveText(clause);
   await expect(panel.locator(".explanation-item")).toHaveCount(3);
+  await expect(panel.locator(".clause-confidence")).toContainText("% confidence");
+  await expect(panel.locator(".explanation-similarity").first()).toContainText("% similarity");
   await expect.poll(() => service.evaluate(async () =>
     (await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] })).length
   )).toBeGreaterThan(0);

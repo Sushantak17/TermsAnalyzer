@@ -27,6 +27,11 @@ export default function ClauseList({ clauses }) {
         <span className="section-icon"><List size={16} /></span>
         All Clauses
       </div>
+      <p className="score-guide">
+        <strong>Model confidence</strong> shows how strongly the model favors the fairness label.
+        {" "}<strong>Similarity</strong> compares the clause with each reference example. Low scores can mean different topics.
+        Neither score measures legal risk.
+      </p>
       <div className="clause-tabs">
         {tabs.map((tab) => {
           const Icon = tab.Icon;
