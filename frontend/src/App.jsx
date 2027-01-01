@@ -8,13 +8,13 @@ import Footer from "./components/Footer";
 import { useAnalyze } from "./hooks/useAnalyze";
 
 export default function App() {
-  const { reportId, data, loading, error, step, runAnalysis } = useAnalyze();
+  const { reportId, data, loading, error, step, runAnalysis, clearError } = useAnalyze();
 
   return (
     <div className="app">
       <Hero />
       <main className="main">
-        <InputPanel onAnalyze={runAnalysis} loading={loading} />
+        <InputPanel onAnalyze={runAnalysis} loading={loading} importError={error?.documentUrl ? error : null} clearError={clearError} />
         {!data && !loading && !error && (
           <div className="benefits">
             <span><ShieldCheck /> Clause risk ratings</span>
@@ -23,9 +23,9 @@ export default function App() {
           </div>
         )}
         {loading && <LoadingOverlay step={step} />}
-        {error && (
+        {error && !error.documentUrl && (
           <div className="error-banner fade-in">
-            <strong>Error:</strong> {error}
+            {error.message}
           </div>
         )}
         {data && !loading && <AnalysisResults key={reportId} data={data} />}

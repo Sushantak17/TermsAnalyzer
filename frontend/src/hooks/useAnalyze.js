@@ -24,11 +24,11 @@ export function useAnalyze() {
         setData(await ({ text: analyzeText, url: analyzeUrl, pdf: analyzePdf })[type](input));
       }
     } catch (e) {
-      setError(e.message);
+      setError({ message: e.message, documentUrl: e.documentUrl });
     } finally {
       setLoading(false);
     }
   }
 
-  return { reportId, data, loading, error, step, runAnalysis };
+  return { reportId, data, loading, error, step, runAnalysis, clearError: () => setError(null) };
 }

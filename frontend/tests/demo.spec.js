@@ -55,7 +55,11 @@ test("offer Paste Text if the reader is unavailable", async ({ page }) => {
   await page.getByText("Enter URL").click();
   await page.locator('input[type="url"]').fill("https://example.org/terms");
   await page.getByText("Analyze Document").click();
-  await expect(page.locator(".error-banner")).toContainText("Jina Reader couldn’t retrieve the document. Try again later or use Paste Text.");
+  await expect(page.locator(".error-banner")).toContainText("rate limit");
+  await expect(page.getByRole("link", { name: "Open original page" })).toHaveAttribute("href", "https://example.org/terms");
+  await page.getByText("Switch to Paste Text").click();
+  await expect(page.locator("textarea")).toBeFocused();
+  await expect(page.locator(".error-banner")).toHaveCount(0);
 });
 
 test("read an HTTPS page that explicitly allows cross-origin requests", async ({ page }) => {
@@ -156,4 +160,27 @@ test("ask about a document, follow a citation, and start a fresh private chat", 
   await page.getByText("View sample report").click();
   await page.getByRole("button", { name: "Ask AI" }).click();
   await expect(page.locator(".ask-turn")).toHaveCount(0);
+});
+
+test("automatically recover if the OpenAI reader returns an empty loading page", async ({ page }) => {
+  const url = "https://openai.com/policies/row-terms-of-use/";
+  const formats = [];
+  await page.route(url, route => route.abort());
+  await page.route("https://r.jina.ai/**", route => {
+    const format = route.request().headers()["x-respond-with"];
+    formats.push(format);
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      contentType: "text/plain",
+      body: format ? "<html><head><style>body{color:black}</style></head><body>Loading…</body></html>"
+        : "Title: Terms of Use\n\nMarkdown Content:\n" + clause,
+    });
+  });
+  await page.getByText("Enter URL").click();
+  await page.locator('input[type="url"]').fill(url);
+  await page.getByText("Analyze Document").click();
+  await expect(page.locator(".results .analysis-note")).toContainText("Jina Reader · formatted text");
+  await expect(page.locator(".kf-text")).toContainText(clause);
+  await expect(page.locator(".results .analysis-note")).toContainText("Formatting changes");
+  expect(formats).toEqual(["html", undefined]);
 });

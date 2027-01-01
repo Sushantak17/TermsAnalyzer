@@ -91,5 +91,36 @@ test("reader HTML challenges never become a report", async t => {
     if (!address.startsWith("https://r.jina.ai/")) throw new Error("CORS");
     return new Response("<html><title>Just a moment...</title><body>Please wait while we verify that you are human.</body></html>");
   });
-  await assert.rejects(readUrl("https://example.org/terms"), /couldn’t retrieve/);
+  await assert.rejects(readUrl("https://example.org/terms"), /denied access/);
+});
+
+test("a transient reader error retries without custom headers and stops after two attempts", async t => {
+  const url = "https://openai.com/policies/row-terms-of-use/";
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (address, options) => {
+    if (address === url) throw new Error("CORS");
+    calls.push([address, options.headers, options.credentials, options.referrerPolicy]);
+    return new Response("Unavailable", { status: 503 });
+  });
+  await assert.rejects(readUrl(url + "#section"), /unavailable/);
+  assert.deepEqual(calls, [
+    ["https://r.jina.ai/" + url, { "X-Respond-With": "html" }, "omit", "no-referrer"],
+    ["https://r.jina.ai/" + url, undefined, "omit", "no-referrer"],
+  ]);
+});
+
+test("never retry rate limits or access challenges as a different format", async t => {
+  for (const response of [
+    new Response("", { status: 403 }), new Response("", { status: 429 }),
+    new Response("Warning: Target URL returned error 403\nMarkdown Content: Original site returned an error and did not grant access."),
+    new Response("<html><title>Just a moment...</title><body>Hold on while we complete verification on this browser.</body></html>"),
+  ]) {
+    const requests = t.mock.method(globalThis, "fetch", async address => {
+      if (!address.startsWith("https://r.jina.ai/")) throw new TypeError("CORS");
+      return response;
+    });
+    await assert.rejects(readUrl("https://example.org/terms"), /access|rate limit/);
+    assert.equal(requests.mock.callCount(), 2);
+    requests.mock.restore();
+  }
 });

@@ -40,7 +40,9 @@ export default function AnalysisResults({ data }) {
       {data.sample && <p className="analysis-note">Saved sample report · Edit the text above and select Analyze Document to run the model.</p>}
       {data.source && <p className="analysis-note">
         {data.source} · {data.raw_text.length.toLocaleString()} characters. Open Document to review the imported text.
-        The page in your browser may differ.
+        {data.source === "Jina Reader · formatted text"
+          ? "The HTML import failed. Formatting changes can affect clause counts and risk scores."
+          : "The page in your browser may differ."}
       </p>}
       <div className="results-tabs">
         {TABS.map((tab) => {

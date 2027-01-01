@@ -192,3 +192,8 @@ svg { flex-shrink:0; }
   .extension-link { font-size:11px; }
   .results-tab { font-size:10px; }
 }
+
+.import-error { margin:0 16px 16px; text-align:left; color:#713f12; background:#fff6e6; font-size:14px; }
+.import-error p { margin:4px 0 12px; }
+.import-error div { display:flex; gap:12px 20px; flex-wrap:wrap; }
+.import-error a,.import-error button { color:#4b38b0; font-weight:600; text-decoration:underline; text-underline-offset:3px; }

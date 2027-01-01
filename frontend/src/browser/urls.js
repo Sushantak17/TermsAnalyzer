@@ -38,18 +38,31 @@ export function canUseReader(url) {
     && !/[a-z0-9]{24,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-/i.test(path);
 }
 
-async function download(url, timeout, headers) {
+async function download(url, timeout, headers, cache = "default") {
   const response = await fetch(url, {
-    headers, credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout),
+    headers, cache, credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) throw Object.assign(new Error("Page request failed"), { status: response.status });
   return { body: await response.text(), type: response.headers.get("content-type") || "" };
 }
 
+class AccessError extends Error {
+  constructor() {
+    super("The site denied access or requires verification. Open the document and use Paste Text.");
+  }
+}
+
+function checkAccess(text) {
+  if (/^(?:just a moment|access denied|verify (?:that )?you are human|attention required|forbidden|error 403|captcha|enable javascript and cookies|checking your browser|please verify you are a human)\b/i.test(text.trim())) {
+    throw new AccessError();
+  }
+}
+
 export function readerText(body) {
   const markdown = body.match(/^Markdown Content:\s*([\s\S]+)$/m)?.[1];
-  if (!markdown || /^Warning:.*(?:error|captcha|blocked)/im.test(body)
-      || /^(?:just a moment|access denied|verify you are human|attention required)/im.test(markdown)) {
+  if (/^Warning:.*(?:401|403|407|captcha|blocked|authentication)/im.test(body)) throw new AccessError();
+  if (/^Warning:.*(?:429|rate limit)/im.test(body)) throw Object.assign(new Error("Rate limit"), { status: 429 });
+  if (!markdown || /^Warning:.*(?:error|failed)/im.test(body)) {
     throw new Error("The reader could not retrieve this document.");
   }
   const text = markdown
@@ -59,6 +72,7 @@ export function readerText(body) {
     .replace(/\*\*|\u2060/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  checkAccess(text);
   if (text.split(/\s+/).length < 8) throw new Error("The page had too little readable text.");
   return text;
 }
@@ -68,10 +82,10 @@ async function htmlText(html) {
   const { parse } = await import("parse5");
   const { text, error } = extractDocument(parse(html));
   if (error) throw new RangeError(error);
-  if (/^(?:just a moment|access denied|verify you are human|attention required|forbidden|error 403|captcha)\b/i.test(text)
-      || /<title[^>]*>\s*(?:just a moment|access denied|attention required|403 forbidden|404 not found)/i.test(html)) {
-    throw new Error("The site denied access. Open the document and use Paste Text.");
-  }
+  checkAccess(text);
+  const title = html.match(/<title[^>]*>([^<]*)/i)?.[1] || "";
+  checkAccess(title);
+  if (/^\s*(?:403 forbidden|404 not found)/i.test(title)) throw new AccessError();
   return text.split(" ").length >= 8 ? text : "";
 }
 
@@ -82,14 +96,16 @@ export async function readUrl(input, progress = () => {}, onSource = () => {}) {
     direct = await download(url.href, 15000);
   } catch (error) {
     // Respect explicit access denials when the browser exposes the HTTP status.
-    if ([401, 403, 407].includes(error.status)) {
-      throw new Error("The site denied access. Open the document and use Paste Text.");
+    if (error.status === 429) throw new Error("The site is limiting requests. Try again later or use Paste Text.");
+    if ([401, 403, 407, 451].includes(error.status)) {
+      throw new AccessError();
     }
   }
   if (direct) {
     const { body, type } = direct;
     const text = type.includes("text/html") || !type ? await htmlText(body)
       : type.includes("text/plain") ? body.replace(/\s+/g, " ").trim() : "";
+    checkAccess(text);
     if (text.split(" ").length >= 8) {
       onSource("Direct URL");
       return text;
@@ -98,17 +114,33 @@ export async function readUrl(input, progress = () => {}, onSource = () => {}) {
   if (!canUseReader(url)) {
     throw new Error("Direct import failed. This link was not sent to Jina Reader. Use Paste Text.");
   }
-  progress("Importing public page with Jina Reader");
-  try {
-    // Prefer page HTML over reformatted Markdown so both clients see the same structure.
-    const { body } = await download("https://r.jina.ai/" + url.href, 35000, { "X-Respond-With": "html" });
-    const html = /^\s*(?:<!doctype\s+html|<html\b)/i.test(body);
-    const text = html ? await htmlText(body) : readerText(body);
-    if (!text) throw new Error("Empty document");
-    onSource(html ? "Jina Reader · HTML" : "Jina Reader · formatted text");
-    return text;
-  } catch (error) {
-    if (error instanceof RangeError) throw error;
-    throw new Error("Jina Reader couldn’t retrieve the document. Try again later or use Paste Text.");
+  // Keep both attempts behind the same privacy check. A reader can return
+  // HTTP 200 for an empty loading screen, or fail the HTML request's preflight.
+  const reader = "https://r.jina.ai/" + url.href;
+  for (const preferHtml of [true, false]) {
+    progress(preferHtml ? "Importing public page with Jina Reader" : "Trying Jina Reader’s text format");
+    try {
+      const headers = preferHtml ? { "X-Respond-With": "html" } : undefined;
+      const { body } = await download(reader, preferHtml ? 25000 : 18000, headers, "no-store");
+      const html = /^\s*(?:<!doctype\s+html|<html\b)/i.test(body);
+      const text = html ? await htmlText(body) : readerText(body);
+      if (!text) throw new Error("Empty document");
+      onSource(html ? "Jina Reader · HTML" : "Jina Reader · formatted text");
+      return text;
+    } catch (error) {
+      if (error instanceof RangeError || error instanceof AccessError) throw error;
+      if ([401, 403, 407, 451].includes(error.status)) throw new AccessError();
+      if (error.status === 429) throw new Error("Jina Reader has reached its rate limit. Wait a minute or use Paste Text.");
+      if (error.status === 404) throw new Error("The document was not found. Check the link or use Paste Text.");
+      if (preferHtml && (!error.status || error.status === 408 || error.status >= 500)) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        continue;
+      }
+      if (error.name === "TimeoutError") throw new Error("Jina Reader timed out. Try again later or use Paste Text.");
+      if (error instanceof TypeError || error.status) {
+        throw new Error("Jina Reader is unavailable. Try again later or use Paste Text.");
+      }
+      throw new Error("The site didn’t return readable terms. Open the document and use Paste Text.");
+    }
   }
 }

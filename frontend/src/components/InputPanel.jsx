@@ -10,12 +10,13 @@ const TABS = [
   { id: "pdf", label: "Upload PDF", icon: FileUp },
 ];
 
-export default function InputPanel({ onAnalyze, loading }) {
+export default function InputPanel({ onAnalyze, loading, importError, clearError }) {
   const [activeTab, setActiveTab] = useState("text");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [pdfFile, setPdfFile] = useState(null);
   const fileRef = useRef(null);
+  const textRef = useRef(null);
 
   const handleSubmit = () => {
     if (loading) return;
@@ -41,7 +42,8 @@ export default function InputPanel({ onAnalyze, loading }) {
                 key={tab.id}
                 className={`input-tab ${activeTab === tab.id ? "active" : ""}`}
                 aria-pressed={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                disabled={loading}
+                onClick={() => { clearError(); setActiveTab(tab.id); }}
               >
                 <Icon size={15} />
                 {tab.label}
@@ -63,6 +65,7 @@ export default function InputPanel({ onAnalyze, loading }) {
           <div className="writing-area">
             <textarea
               className="input-textarea"
+              ref={textRef}
               aria-label="Document text"
               rows={6}
               placeholder="Paste your terms of service or privacy policy here…"
@@ -81,7 +84,7 @@ export default function InputPanel({ onAnalyze, loading }) {
             value={url}
             disabled={loading}
             aria-describedby={pages ? "analysis-note" : undefined}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={e => { clearError(); setUrl(e.target.value); }}
           />
         )}
         {activeTab === "pdf" && (
@@ -140,6 +143,20 @@ export default function InputPanel({ onAnalyze, loading }) {
           </button>
         </div>
       </div>
+      {activeTab === "url" && importError && (
+        <div className="error-banner import-error" role="alert">
+          <strong>URL import stopped</strong>
+          <p>{importError.message}</p>
+          <div>
+            <a href={importError.documentUrl} target="_blank" rel="noopener noreferrer">Open original page ↗</a>
+            <button onClick={() => {
+              clearError();
+              setActiveTab("text");
+              requestAnimationFrame(() => textRef.current?.focus());
+            }}>Switch to Paste Text</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
