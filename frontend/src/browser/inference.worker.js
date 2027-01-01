@@ -1,4 +1,4 @@
-import { passages, rank } from "../ask/search.js";
+import { passages, search } from "../ask/search.js";
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { Tokenizer } from "@huggingface/tokenizers";
@@ -94,7 +94,7 @@ async function ask({ documents, question, previous }) {
     index = { documents, vectors };
   }
   progress("Finding relevant clauses…");
-  return rank(question, await encode(question), index.documents, index.vectors, previous);
+  return search(question, encode, index.documents, index.vectors, previous);
 }
 
 self.onmessage = async ({ data }) => {

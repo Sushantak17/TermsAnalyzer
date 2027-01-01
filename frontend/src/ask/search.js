@@ -1,31 +1,49 @@
+import { normalize, prepareQuery } from "./query.js";
+
 // Embeddings are normalized in the exported MiniLM model. The dot product is
 // cosine similarity, not a probability that the passage answers the question.
 const stop = new Set("the are has does they this you your their from what how who when for can will may then these with have about would could should our that any which under and where being why tell document policy terms agreement".split(" "));
 const words = text => (text.toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !stop.has(w));
-const topics = [
-  /\b(?:sell|sale|sold|selling|sells)\b/i,
-  /\b(?:refund\w*|reimburs\w*|money back)\b/i,
-  /\b(?:arbitrat\w*|disput\w*|court|lawsuit|sue)\b/i,
-  /\b(?:delet\w*|eras\w*|remov\w*|purge\w*)\b/i,
-  /\b(?:cancel\w*|terminat\w*|clos\w*|suspend\w*|suspension|shut down|end|ending|discontinu\w*|deactivat\w*)\b/i,
-  /\b(?:own|owns|ownership|copyright|license|licence|intellectual property)\b/i,
-  /\b(?:share|sharing|shared|shares|disclos\w*|third.part\w*|transfer\w*)\b/i,
-];
+// A general risk request can use many word orders. Leave any specific subject
+// (e.g. "risks of selling my data") for document search instead.
+const riskWords = /\b(?:risks?|riskier|risky|riskiest|unsafe|unfair|flagged|red ?flags?|dangerous|concerning|problematic|suspicious|sketchy|harmful|(?:watch|look) out for|(?:worry|worried|concerned) about|aware of|pay attention to)\b/g;
+const generalWords = new Set(("a about agreement all an and any anything are as be big biggest bit can clause clauses " +
+  "conditions contract could do document does explain find for give have here high highest highlight i if in involved is it " +
+  "list look main major may me might most my of on ones or our out parts please point policy potential potentially " +
+  "provisions report see seem service should show some summarize tell terms that the there these this three to top tos " +
+  "us user users what what's which would you").split(" "));
+
+function asksForRisks(text) {
+  const rest = text.replace(riskWords, " ").replace(/\btop 3\b/g, "top");
+  return rest !== text && (rest.match(/[a-z0-9']+/g) ?? []).every(word => generalWords.has(word));
+}
 
 export function quickAnswer(question, clauses) {
-  const direct = question.match(/^(?:show\s+|explain\s+)?(?:clause\s*#?|#)\s*(\d+)\s*[?.]?$/i);
+  const text = normalize(question);
+  const byRisk = text.match(/^(?:is |was )?(?:clause *(?:number |#)?|#) *(\d+) (?:risky|unfair|flagged)$/);
+  const direct = byRisk || text.match(/^(?:show (?:me )?|explain |what does |what is |what's |tell me about )?(?:clause *(?:number |#)?|#) *(\d+)(?: say| mean)?$/);
   if (direct) {
     const index = Number(direct[1]) - 1;
-    return clauses[index] ? { indices: [index], message: "Here is the original wording." }
-      : { indices: [], message: "I couldn’t find that clause number in this report." };
+    if (!clauses[index]) return { indices: [], message: "I couldn’t find that clause number in this report." };
+    const label = { fair: "fair", potentially_unfair: "potentially unfair", unfair: "clearly unfair" };
+    return { indices: [index], message: byRisk
+      ? `The model rated this clause ${label[clauses[index].label]}. Check the original wording below.`
+      : "Here is the original wording." };
   }
-  if (!/^(?:(?:what are|show me|list|which are) )?(?:the |my |our )?(?:(?:top|main|biggest|highest|most|major|three|3) )*(?:risks?|risky clauses|unfair clauses|flagged clauses|red flags)(?: in (?:this|the) (?:document|agreement|policy))?[?.!]?$/i.test(question)) return null;
-  const flagged = clauses.map((c, index) => ({ ...c, index })).filter(c => c.label !== "fair")
+  if (!asksForRisks(text)) return null;
+  const flagged = clauses.map((clause, index) => ({ ...clause, index }))
+    .filter(c => c.label !== "fair")
     .sort((a, b) => b.risk_score - a.risk_score || b.confidence - a.confidence);
+  if (!flagged.length) {
+    return { indices: [], message: "The model didn’t flag any analyzed clauses. It can still miss risks." };
+  }
+  const unfair = flagged.filter(item => item.label === "unfair").length;
+  const total = clauses.length === 1 ? "1 clause" : `${clauses.length} clauses`;
   return {
     indices: flagged.slice(0, 3).map(item => item.index),
-    message: flagged.length ? `The model flagged ${flagged.length} of ${clauses.length} clauses. Review these first.`
-      : "The model didn’t flag any analyzed clauses. It can still miss risks.",
+    message: `The model flagged ${flagged.length} of ${total} for review. ` +
+      `It rated ${unfair} clearly unfair and ${flagged.length - unfair} potentially unfair.` +
+      (flagged.length > 3 ? " Here are the top three. Open Clauses for the full list." : ""),
   };
 }
 
@@ -40,21 +58,34 @@ export function passages(text) {
   return chunks;
 }
 
-export function rank(question, vector, documents, vectors, previous) {
-  const tokens = words(question);
-  const intent = topics.filter(topic => topic.test(question));
-  const followUp = /^(?:and |what about |how about |does that |can they do that |what if )/i.test(question);
+function dot(a, b) {
+  let result = 0;
+  for (let i = 0; i < a.length; i++) result += a[i] * b[i];
+  return result;
+}
+
+export async function search(question, encode, documents, vectors, previous) {
+  const query = prepareQuery(question);
+  const vector = await encode(question);
+  const alternate = query.expanded === question.toLowerCase().replace(/[.!?]+$/, "")
+    ? null : await encode(query.expanded);
+  return rank(question, vector, documents, vectors, previous, { alternate, query });
+}
+
+export function rank(question, vector, documents, vectors, previous, options = {}) {
+  const { alternate, query = prepareQuery(question) } = options;
+  const tokens = words(query.text);
+  const followUp = /^(?:and |what about |how about |does that |can they do that |what if )/i.test(query.text);
   const scores = documents.map((text, index) => {
+    const clause = text.toLowerCase();
+    if (!query.accepts(clause)) return null;
     let similarity = -1;
     for (const embedding of vectors[index]) {
-      let score = 0;
-      for (let i = 0; i < vector.length; i++) score += vector[i] * embedding[i];
-      similarity = Math.max(similarity, score);
+      similarity = Math.max(similarity, dot(vector, embedding));
+      if (alternate) similarity = Math.max(similarity, dot(alternate, embedding));
     }
     const matches = new Set(words(text));
     const overlap = tokens.filter(w => matches.has(w)).length / Math.max(1, tokens.length);
-    // Don't cite a data download right as evidence about a sale, for example.
-    if (intent.some(pattern => !pattern.test(text))) return null;
     if (similarity < 0.42 && !(similarity >= 0.31 && overlap >= 0.45)) return null;
     return { index, score: similarity + 0.09 * overlap + (followUp && index === previous ? 0.06 : 0) };
   }).filter(Boolean).sort((a, b) => b.score - a.score);

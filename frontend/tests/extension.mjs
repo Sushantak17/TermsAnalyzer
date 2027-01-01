@@ -106,7 +106,11 @@ try {
     await expect(panel.locator(".ask-form input")).toBeEnabled({ timeout: 90000 });
   };
   await click("#ask-tab");
-  await ask("Can they close my account without warning?");
+  await ask("any clauses that are risky");
+  await expect(panel.locator(".ask-response")).toContainText("flagged 1 of 1");
+  await expect(panel.locator(".ask-quote")).toHaveText(clause);
+  await click(".ask-clear");
+  await ask("Can they kick me off?");
   await expect(panel.locator(".ask-quote")).toHaveText(clause);
   await click(".ask-cite");
   assert.equal(await panel.locator("#review-text").evaluate(t => t.value.slice(t.selectionStart, t.selectionEnd)), clause);

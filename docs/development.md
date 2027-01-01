@@ -54,7 +54,7 @@ The browser uses `Intl.Segmenter` to split English text, merges short fragments 
 
 The browser runs quantized ONNX models in a web worker. For each flag, MiniLM compares the clause with normalized vectors exported from a FAISS index. The three nearest examples appear with their cosine similarity scores. The top example supplies the topic label, so a weak match can also produce a misleading topic.
 
-**Ask AI** searches the current document. It ranks passages by similarity and word overlap and returns up to three quotations. Asking for “Clause 3” looks up the original clause number. Asking for the biggest risks uses the report’s flags directly. The first semantic question builds an index, which the worker releases after two idle minutes. **Clear chat** or starting a fresh report clears the conversation.
+**Ask AI** searches the current document. It compares your wording with the clauses and can also search a version with common policy terms. For example, “kick me off” can match “terminate your account.” It checks the topic, ranks passages by similarity and word overlap and returns up to three quotations. Asking for “Clause 3” looks up the original clause number. General questions like “Any clauses that are risky?” use the report’s flags directly. Questions about a particular subject, such as refunds, search for that subject. The first semantic question builds an index, which the worker releases after two idle minutes. **Clear chat** or starting a fresh report clears the conversation.
 
 Use a recent browser with WebAssembly SIMD and `Intl.Segmenter`. Available memory can limit the size of a document a device can process.
 

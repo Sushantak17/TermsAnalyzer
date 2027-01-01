@@ -168,6 +168,37 @@ test("ask about a document, follow a citation, and start a fresh private chat", 
   await expect(page.locator(".ask-turn")).toHaveCount(0);
 });
 
+test("Ask AI handles paraphrases and keeps risk summaries separate from specific questions", async ({ page }) => {
+  await page.getByText("View sample report").click();
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  const input = page.getByLabel("Ask a question");
+  const ask = async question => {
+    const turns = page.locator(".ask-turn");
+    const count = await turns.count();
+    await input.fill(question);
+    await input.press("Enter");
+    await expect(turns).toHaveCount(count + 1);
+    await expect(input).toBeEnabled();
+    return turns.last();
+  };
+  // A summary only needs the report already on screen.
+  await page.context().setOffline(true);
+  const risks = await ask("any clauses that are risky");
+  await expect(risks.locator(".ask-response")).toContainText("3 of 5 clauses");
+  await expect(risks.locator(".ask-meta")).toHaveText([/Clause 4 /, /Clause 2 /, /Clause 3 /]);
+  await page.context().setOffline(false);
+  for (const [question, number] of [
+    ["Can they kick me off?", 3], ["Can they update the rules whenever they want?", 2],
+    ["Can I sue them?", 4], ["How can I rectify my data?", 5], ["How do I export my info?", 1],
+  ]) {
+    const turn = await ask(question);
+    await expect(turn.locator(".ask-meta").first()).toContainText("Clause " + number);
+  }
+  const missing = await ask("Any risky clauses about selling my data?");
+  await expect(missing.locator(".ask-response")).toContainText("couldn’t find");
+  await expect(missing.locator(".ask-cite")).toHaveCount(0);
+});
+
 test("automatically recover if the OpenAI reader returns an empty loading page", async ({ page }) => {
   const url = "https://openai.com/policies/row-terms-of-use/";
   const formats = [];
