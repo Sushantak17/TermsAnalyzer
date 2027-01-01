@@ -166,11 +166,13 @@ This Manifest V3 extension runs Legal-BERT and MiniLM on your device. The ZIP is
 2. In Chrome 120 or newer, open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
 4. Open the policy you want to review. Click the TermsAnalyzer icon in Chrome’s Extensions menu or pin it to your toolbar.
-5. Select **Analyze This Page**. Open **Ask AI** to search the analyzed clauses or stay on **Report**. Review the risk breakdown, filter the clauses and expand similar cases. **Highlight in Page** marks flags, **Clear** removes them and **New** resets the panel.
+5. Select **Analyze This Page**. Use **Overview** for risk and reading level, **Document** for the analyzed text, **Clauses** for the full list and **Ask AI** to search the clauses. Review the risk breakdown, filter the clauses and expand similar cases. **Highlight in Page** marks flags, **Clear** removes them and **New** resets the panel.
 
 **Privacy and limits.** The toolbar action grants temporary access to the active tab. The extension reads text from the rendered page and runs inference locally. It does not send the page or its address to Jina Reader or a backend. Invoke the icon again on a new tab. Chrome restricts internal pages, the Web Store and some viewers. Text inside frames or collapsed sections may be missed. For PDFs or sections of very long pages, use the web app. Always review predictions against the source.
 
-**Switching tabs.** Keep the side panel open to return to each tab’s report, filter and highlights. Analysis continues in the background, one tab at a time. Reports stay in memory and clear on navigation, reload, tab closure or panel closure. **New** clears only the current tab.
+**Switching tabs.** The panel follows the active tab by default. A new tab gets its own screen. **Reports in other tabs** takes you back to an open analysis. Switching back restores the report, selected section, filter, expanded examples, chat and highlights. Analysis continues in the background, one tab at a time.
+
+**Pin report** keeps the current report and its chat visible while you browse other tabs in the same window. The panel names the source page. Select **Return to source tab** to work with that page, or **Use current tab** to unpin and follow the active page. Highlighting and **New** are available only on the source tab. **New** clears just that report. Reports stay in memory while the panel and original tabs are open. Reloading, navigating away, discarding or closing a source tab clears its report and pin. Closing the panel clears all reports in that panel.
 
 **Comparing results.** The extension reads the rendered page. The web app imports public HTML directly or through Jina Reader and uses the same text extraction and scoring code. Personalized content, collapsed sections, client-side changes, region, older snapshots or a formatted text fallback can change the input. Check **Analyzed text** in the panel and **Document** in the app. To score exactly the same input, copy the panel text to **Paste Text**.
 

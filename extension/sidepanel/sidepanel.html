@@ -2,145 +2,134 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TermsAnalyzer</title>
   <link rel="stylesheet" href="sidepanel.css">
   <link rel="stylesheet" href="chat.css">
 </head>
 <body>
-  <!-- Header -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h6M14 2l6 6v6M14 2v6h6m-7 10 3 3 5-5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v17h18M8 15v-5m5 5V4m5 11V8"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M5 3h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2Zm5 15h6l5 3V9"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M15 3l6 6m-7-5-5 5-5 1 10 10 1-5 5-5M9 15l-6 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 6v5c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V6ZM12 8v4m0 4h.01"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  </svg>
   <header class="header">
-    <div class="logo">
-      <img src="../icons/icon-48.png" alt="TermsAnalyzer" width="24" height="24">
-      <span class="logo-text">TermsAnalyzer</span>
-    </div>
-    <span class="version"></span>
+    <div class="brand"><span><svg aria-hidden="true"><use href="#file"/></svg></span>TermsAnalyzer</div>
+    <a class="version" href="https://github.com/Sushantak17/TermsAnalyzer/releases/latest" target="_blank" rel="noreferrer" title="Releases and updates"></a>
   </header>
 
-  <!-- Landing / Analyze View -->
   <section id="landing" class="view active">
-    <div class="landing-content">
-      <div class="landing-icon" aria-hidden="true">
-        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
-          <path d="M13 3H5v18h14V9l-6-6v6h6M9 12h4m-4 4h6"/>
-        </svg>
-      </div>
-      <h2>Understand the <em>fine print.</em></h2>
-      <p class="landing-desc">Check for risky clauses and ask questions about this page. Analysis stays on your device.</p>
-      <button id="analyze-btn" class="btn-primary">
-        Analyze This Page
-      </button>
-      <p class="landing-hint">On a new tab, click the TermsAnalyzer toolbar icon to grant access first.</p>
-      <p class="landing-hint"><a href="https://github.com/Sushantak17/TermsAnalyzer/releases/latest" target="_blank" rel="noreferrer">Releases and updates</a></p>
+    <div class="hero">
+      <h1>Understand the <em>fine print.<svg aria-hidden="true" viewBox="0 0 240 16" preserveAspectRatio="none">
+        <path d="M3 13Q109 -2 237 9Q122 7 3 16Z" fill="currentColor" stroke="none"/>
+      </svg></em></h1>
+      <p>Spot risky clauses and ask questions about the page you’re reading.</p>
+    </div>
+    <div class="card start">
+      <h2><svg aria-hidden="true"><use href="#file"/></svg>Current tab</h2>
+      <p id="page-hint">Click the TermsAnalyzer toolbar icon on this tab to allow access.</p>
+      <button id="analyze-btn" class="btn-primary">Analyze This Page <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <p class="private"><svg aria-hidden="true"><use href="#lock"/></svg>Analysis stays on your device</p>
+    </div>
+    <div class="benefits">
+      <span><svg aria-hidden="true"><use href="#shield"/></svg>Risk ratings</span>
+      <span><svg aria-hidden="true"><use href="#chat"/></svg>Q&amp;A with citations</span>
     </div>
   </section>
 
-  <!-- Loading View -->
-  <section id="loading" class="view">
-    <div class="loading-content">
-      <div class="spinner"></div>
-      <p class="loading-text">Analyzing page...</p>
-      <p class="loading-sub" role="status" id="loading-status">Extracting text from page</p>
-    </div>
+  <section id="loading" class="view card" role="status">
+    <div class="spinner"></div>
+    <h2>Analyzing this page</h2>
+    <p id="loading-status">Extracting text from page</p>
+    <p class="hint">You can switch tabs. Come back here for the results.</p>
   </section>
 
-  <!-- Error View -->
-  <section id="error" class="view">
-    <div class="error-content">
-      <div class="error-icon">⚠️</div>
-      <h3 id="error-title">Analysis Failed</h3>
-      <p id="error-message">Open a webpage and try again.</p>
-      <button id="retry-btn" class="btn-primary">Try Again</button>
-    </div>
+  <section id="error" class="view card" role="alert">
+    <h2>Couldn’t analyze this page</h2>
+    <p id="error-message"></p>
+    <button id="retry-btn" class="btn-primary">Try Again <svg aria-hidden="true"><use href="#arrow"/></svg></button>
   </section>
 
-  <!-- Results View -->
+  <section id="other-tabs" hidden>
+    <h2>Reports in other tabs</h2>
+    <p>Select a page to return to its analysis.</p>
+    <div id="open-reports"></div>
+  </section>
+
   <section id="results" class="view">
-    <nav class="report-nav">
-      <button id="report-tab">Report</button>
-      <button id="ask-tab">Ask AI</button>
+    <div class="report-top">
+    <div class="source-bar">
+      <div><span id="source-label">Current tab</span><h2 id="page-title"></h2></div>
+      <button id="pin-btn" aria-pressed="false" title="Keep this report visible when you switch tabs">
+        <svg aria-hidden="true"><use href="#pin"/></svg><span>Pin report</span>
+      </button>
+    </div>
+    <div id="away" hidden><button id="return-btn">Return to source tab ↗</button><button id="follow-btn">Use current tab</button></div>
+    <nav class="report-nav" aria-label="Report sections">
+      <button id="report-tab" data-view="report"><svg aria-hidden="true"><use href="#chart"/></svg>Overview</button>
+      <button data-view="document-view"><svg aria-hidden="true"><use href="#eye"/></svg>Document</button>
+      <button data-view="clauses-view"><svg aria-hidden="true"><use href="#list"/></svg>Clauses</button>
+      <button id="ask-tab" data-view="chat-host"><svg aria-hidden="true"><use href="#chat"/></svg>Ask AI</button>
     </nav>
-    <div id="chat-host" hidden></div>
-    <div id="report">
-    <!-- Risk Banner -->
-    <div id="risk-banner" class="risk-banner">
-      <span id="risk-label" class="risk-label">Low Risk</span>
-      <span id="risk-score" class="risk-score">1.2 / 5</span>
     </div>
 
-    <!-- Page Info -->
-    <div id="page-info" class="page-info">
-      <span id="page-title" class="page-title"></span>
+    <div id="report" class="card report-view">
+      <h2><svg aria-hidden="true"><use href="#chart"/></svg>Analysis Results</h2>
+      <div id="risk-banner" class="risk-banner">
+        <span id="risk-label"></span><span id="risk-score"></span>
+      </div>
+      <div class="stats-row">
+        <div><strong class="stat-value" id="stat-total"></strong>Total</div>
+        <div><strong class="stat-value" id="stat-fair"></strong>Fair</div>
+        <div><strong class="stat-value" id="stat-risky"></strong>Potentially unfair</div>
+        <div><strong class="stat-value" id="stat-unfair"></strong>Unfair</div>
+      </div>
+      <div class="dist-bar" aria-hidden="true"><div id="dist-fair"></div><div id="dist-risky"></div><div id="dist-unfair"></div></div>
+      <section class="inset">
+        <h3><svg aria-hidden="true"><use href="#book"/></svg>Reading level</h3>
+        <p id="reading"></p>
+      </section>
+      <section class="inset">
+        <h3><svg aria-hidden="true"><use href="#chat"/></svg>AI Summary</h3>
+        <p id="summary-text"></p>
+      </section>
+      <p class="hint">Check predictions against the original wording.</p>
     </div>
-
-    <!-- Stats Row -->
-    <div class="stats-row">
-      <div class="stat">
-        <span class="stat-value" id="stat-total">0</span>
-        <span class="stat-label">Clauses</span>
-      </div>
-      <div class="stat">
-        <span class="stat-value stat-fair" id="stat-fair">0</span>
-        <span class="stat-label">Fair</span>
-      </div>
-      <div class="stat">
-        <span class="stat-value stat-risky" id="stat-risky">0</span>
-        <span class="stat-label">Potentially Unfair</span>
-      </div>
-      <div class="stat">
-        <span class="stat-value stat-unfair" id="stat-unfair">0</span>
-        <span class="stat-label">Unfair</span>
-      </div>
+    <div id="document-view" class="card report-view" hidden>
+      <h2><svg aria-hidden="true"><use href="#eye"/></svg>Document</h2>
+      <details id="review" open>
+        <summary>Analyzed text · <span id="text-length"></span> characters</summary>
+        <textarea id="review-text" aria-label="Analyzed text" readonly></textarea>
+      </details>
+      <p class="hint">Copy this text into the web app’s Paste Text field to analyze the same wording.</p>
+      <button id="back-chat" hidden>← Back to chat</button>
     </div>
-
-    <!-- Distribution Bars -->
-    <div class="distribution">
-      <div class="dist-bar">
-        <div class="dist-fill dist-fair" id="dist-fair"></div>
-        <div class="dist-fill dist-risky" id="dist-risky"></div>
-        <div class="dist-fill dist-unfair" id="dist-unfair"></div>
+    <div id="clauses-view" class="report-view" hidden>
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">All</button>
+        <button class="filter-tab" data-filter="unfair">Unfair</button>
+        <button class="filter-tab" data-filter="potentially_unfair">Potentially unfair</button>
+        <button class="filter-tab" data-filter="fair">Fair</button>
       </div>
+      <div id="clause-list"></div>
     </div>
-
-    <!-- Summary Text -->
-    <div id="summary-text" class="summary-text"></div>
-
-    <p class="landing-hint" style="margin: 0 16px">AI predictions can be wrong. Check the original wording.</p>
-
-    <details id="review">
-      <summary>Analyzed text · <span id="text-length"></span> characters</summary>
-      <p>URL imports may see different content. Copy this text into Paste Text in the web app to compare the same document.</p>
-      <textarea id="review-text" aria-label="Analyzed text" readonly></textarea>
-    </details>
-
-    <!-- Actions -->
+    <div id="chat-host" class="card report-view" hidden></div>
     <div class="actions-row">
-      <button id="highlight-btn" class="btn-secondary">
-        Highlight in Page
-      </button>
-      <button id="clear-highlight-btn" class="btn-secondary btn-ghost" style="display:none;">
-        <span class="btn-icon">✕</span> Clear
-      </button>
-      <button id="new-analysis-btn" class="btn-secondary btn-ghost">
-        <span class="btn-icon">↻</span> New
-      </button>
+      <button id="highlight-btn" class="btn-primary">Highlight in Page</button>
+      <button id="clear-highlight-btn" class="btn-primary" hidden>Clear highlights</button>
+      <button id="new-analysis-btn" class="btn-secondary">New</button>
     </div>
-
     <p id="highlight-status" role="status"></p>
-
-    <!-- Filter Tabs -->
-    <div class="filter-tabs">
-      <button class="filter-tab active" data-filter="all">All</button>
-      <button class="filter-tab" data-filter="unfair">Unfair</button>
-      <button class="filter-tab" data-filter="potentially_unfair">Potentially Unfair</button>
-      <button class="filter-tab" data-filter="fair">Fair</button>
-    </div>
-
-    <!-- Clause List -->
-    <div id="clause-list" class="clause-list"></div>
-    </div>
   </section>
-
+  <footer><a href="https://sushantak17.github.io/TermsAnalyzer/" target="_blank" rel="noreferrer">Open web app ↗</a>
+    <a href="https://github.com/Sushantak17/TermsAnalyzer/releases/latest" target="_blank" rel="noreferrer">Releases and updates</a></footer>
   <script type="module" src="sidepanel.js"></script>
 </body>
 </html>
