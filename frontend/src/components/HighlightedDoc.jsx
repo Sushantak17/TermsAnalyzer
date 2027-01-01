@@ -1,23 +1,34 @@
+import { locateClauses } from "../ask/sources";
+import { useEffect, useRef } from "react";
 const LABELS = {
   fair: "Fair",
   potentially_unfair: "Potentially Unfair",
   unfair: "Clearly Unfair",
 };
 
-export default function HighlightedDoc({ rawText, clauses }) {
+export default function HighlightedDoc({ rawText, clauses, citation, onBack }) {
+  const target = useRef(null);
+  useEffect(() => {
+    target.current?.scrollIntoView({ block: "center" });
+    target.current?.focus({ preventScroll: true });
+  }, [citation]);
   if (!rawText) return null;
 
   // Treat imported content as plain text, including any embedded HTML.
   const highlighted = [];
+  const ranges = locateClauses(rawText, clauses);
   let cursor = 0;
-  for (const item of clauses) {
-    const start = rawText.indexOf(item.clause, cursor);
-    if (start < 0) continue;
+  for (const [index, item] of clauses.entries()) {
+    if (!ranges[index]) continue;
+    const { start, end } = ranges[index];
+    const quote = rawText.slice(start, end);
     highlighted.push(rawText.slice(cursor, start));
-    highlighted.push(item.label === "fair" ? item.clause : (
-      <mark key={start} className={`hl-${item.label}`} title={LABELS[item.label]}>{item.clause}</mark>
+    highlighted.push(index === citation ?
+      <mark key={start} tabIndex={-1} ref={target} className="source-match">{quote}</mark>
+      : item.label === "fair" ? quote : (
+      <mark key={start} className={`hl-${item.label}`} title={LABELS[item.label]}>{quote}</mark>
     ));
-    cursor = start + item.clause.length;
+    cursor = end;
   }
   highlighted.push(rawText.slice(cursor));
 
@@ -25,7 +36,8 @@ export default function HighlightedDoc({ rawText, clauses }) {
     <div className="card fade-up">
       <div className="section-title">
         <span className="section-icon"><HighlightIcon /></span>
-        Document Highlighting
+        {citation === null ? "Document Highlighting" : <>Clause {citation + 1}
+          <button className="back-chat" onClick={onBack}>Back to chat</button></>}
       </div>
       <div className="highlight-box" style={{ whiteSpace: "pre-wrap" }}>{highlighted}</div>
     </div>

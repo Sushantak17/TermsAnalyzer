@@ -25,6 +25,15 @@ GitHub Pages hosts the static React build. A Web Worker runs the quantized Legal
 
 The demo handles English text up to 100,000 characters and text PDFs up to 20 MB. It filters short fragments and evaluates up to 256 tokens per clause. Browser sentence splitting and estimated Flesch scores differ from spaCy and textstat. Reference matches are illustrative and may be outdated. Always check the source document.
 
+### Ask your document
+
+Open **Ask AI** after analyzing a document or viewing the sample report. Try “Can they close my account without warning?” or “What are the biggest risks?” Select any quoted clause to see its original wording in **Document** on the web or **Analyzed text** in the extension. Clause numbers follow the analysis order in this report, even if the list is sorted by risk.
+
+- MiniLM indexes the analyzed clauses on demand on your device. The first semantic question may take longer on a large policy. Later questions reuse the index until the search worker has been idle for two minutes. No additional service, API key or paid model is required.
+- Search ranks passages using embedding similarity and word overlap. Results show up to three excerpts with Legal-BERT risk labels. Requests for the biggest risks use the report’s actual flags. Enter “Clause 3” to look up a specific number.
+- Answers are quotations from the current report. They can miss relevant clauses or surface related text that does not answer the question. A missing match does not establish that a right, restriction or exception is absent. Review the full document.
+- Questions and history stay in memory. **Clear chat** removes the current conversation. A fresh report starts a new chat, and Chrome keeps each analyzed tab separate. The public URL import disclosure above still applies.
+
 ### Model validation
 
 The local comparison uses the same tokenized clauses for the original PyTorch classifier and its 8-bit ONNX export.
@@ -157,7 +166,7 @@ This Manifest V3 extension runs Legal-BERT and MiniLM on your device. The ZIP is
 2. In Chrome 120 or newer, open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
 4. Open the policy you want to review. Click the TermsAnalyzer icon in Chrome’s Extensions menu or pin it to your toolbar.
-5. Select **Analyze This Page**. Review the risk breakdown, filter the clauses and expand similar cases. **Highlight in Page** marks flags, **Clear** removes them and **New** resets the panel.
+5. Select **Analyze This Page**. Open **Ask AI** to search the analyzed clauses or stay on **Report**. Review the risk breakdown, filter the clauses and expand similar cases. **Highlight in Page** marks flags, **Clear** removes them and **New** resets the panel.
 
 **Privacy and limits.** The toolbar action grants temporary access to the active tab. The extension reads text from the rendered page and runs inference locally. It does not send the page or its address to Jina Reader or a backend. Invoke the icon again on a new tab. Chrome restricts internal pages, the Web Store and some viewers. Text inside frames or collapsed sections may be missed. For PDFs or sections of very long pages, use the web app. Always review predictions against the source.
 

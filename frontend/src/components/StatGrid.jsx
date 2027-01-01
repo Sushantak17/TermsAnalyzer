@@ -2,10 +2,10 @@ import { useEffect, useRef } from "react";
 import { Layers, CheckCircle, AlertTriangle, XCircle } from "lucide-react";
 
 const STATS = [
-  { key: "total", label: "Total", color: "#F1F5F9", Icon: Layers },
-  { key: "fair", label: "Fair", color: "#34D399", Icon: CheckCircle },
-  { key: "potentially_unfair", label: "Pot. Unfair", color: "#FBBF24", Icon: AlertTriangle },
-  { key: "unfair", label: "Unfair", color: "#F87171", Icon: XCircle },
+  { key: "total", label: "Total", color: "#23253f", Icon: Layers },
+  { key: "fair", label: "Fair", color: "#08795D", Icon: CheckCircle },
+  { key: "potentially_unfair", label: "Pot. Unfair", color: "#945409", Icon: AlertTriangle },
+  { key: "unfair", label: "Unfair", color: "#be3448", Icon: XCircle },
 ];
 
 function AnimatedNumber({ value, color }) {

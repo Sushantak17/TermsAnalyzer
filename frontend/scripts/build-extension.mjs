@@ -43,9 +43,24 @@ await build({
   },
 });
 
+await build({
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: out,
+    emptyOutDir: false,
+    target: "chrome120",
+    rolldownOptions: {
+      input: resolve(src, "sidepanel/sidepanel.js"),
+      output: { entryFileNames: "sidepanel/sidepanel.js" },
+    },
+  },
+});
+await cp(resolve("src/ask/chat.css"), resolve(out, "sidepanel/chat.css"));
+
 // Only package runtime resources. No server, private data, or project checkout.
 for (const name of ["highlights.css", "service-worker.js", "sidepanel/sidepanel.html",
-  "sidepanel/sidepanel.css", "sidepanel/sidepanel.js", "icons/icon-16.png",
+  "sidepanel/sidepanel.css", "icons/icon-16.png",
   "icons/icon-48.png", "icons/icon-128.png"]) {
   await cp(resolve(src, name), resolve(out, name));
 }

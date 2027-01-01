@@ -23,7 +23,7 @@ export default function KeyFindings({ clauses }) {
       {risky.map((r, i) => (
         <div className="kf-card slide-right" key={i} style={{ animationDelay: `${i * 0.1}s` }}>
           <div className="kf-tag">
-            #{i + 1} {LABELS[r.label] || r.label}
+            Clause {clauses.indexOf(r) + 1} · {LABELS[r.label] || r.label}
             {r.category !== "General" && ` · ${r.category}`}
             {" — "}{(r.confidence * 100).toFixed(0)}% confidence
           </div>

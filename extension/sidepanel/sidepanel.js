@@ -1,3 +1,6 @@
+import { locateClauses } from "../../frontend/src/ask/sources.js";
+import { createChat } from "../../frontend/src/ask/chat.js";
+
 // Sessions live only in this panel. Never show another tab's document or persist its text.
 const sessions = new Map();
 let activeId;
@@ -19,6 +22,7 @@ function valid(target) {
   return sessions.get(target.tabId) === target;
 }
 function display() {
+  document.getElementById('chat-host').replaceChildren();
   source = sessions.get(activeId);
   status.textContent = source?.status || '';
   document.getElementById('clause-list').replaceChildren();
@@ -49,6 +53,7 @@ function activate(tabId) {
 function discard(tabId) {
   const target = sessions.get(tabId);
   if (!target) return;
+  target.chat?.stop();
   sessions.delete(tabId);
   if (target.documentId) {
     send(target, 'CLEAR_HIGHLIGHTS').catch(() => {});
@@ -167,7 +172,35 @@ document.getElementById('retry-btn').addEventListener('click', startAnalysis);
 document.getElementById('new-analysis-btn').addEventListener('click', () => discard(activeId));
 document.getElementById('review-text').addEventListener('focus', event => event.target.select());
 
+function switchView(asking) {
+  if (!source?.result) return;
+  source.asking = asking;
+  document.getElementById('report').hidden = asking;
+  document.getElementById('chat-host').hidden = !asking;
+  document.getElementById('report-tab').setAttribute('aria-pressed', String(!asking));
+  document.getElementById('ask-tab').setAttribute('aria-pressed', String(asking));
+}
+
+document.getElementById('ask-tab').onclick = () => switchView(true);
+document.getElementById('report-tab').onclick = () => switchView(false);
+
+function cite(index) {
+  const review = document.getElementById('review');
+  const text = document.getElementById('review-text');
+  const { clauses, raw_text } = source.result;
+  const { start, end } = locateClauses(raw_text, clauses)[index];
+  switchView(false);
+  review.open = true;
+  text.focus();
+  text.setSelectionRange(start, end);
+  review.scrollIntoView({ block: 'center' });
+}
+
 function renderResults(data, pageTitle) {
+  source.chat ??= createChat(data.clauses, () =>
+    new Worker(chrome.runtime.getURL('worker.js'), { type: 'module' }), cite);
+  document.getElementById('chat-host').append(source.chat.root);
+  switchView(!!source.asking);
   const { clauses, summary, summary_text } = data;
 
   // Risk banner
@@ -234,7 +267,7 @@ function renderClauses(clauses, filter) {
 
     let html = `
       <div class="clause-header">
-        <span class="clause-badge ${clause.label}">${labelText}</span>
+        <span>Clause ${clauses.indexOf(clause) + 1}</span><span class="clause-badge ${clause.label}">${labelText}</span>
         <span class="clause-confidence">${Math.round(clause.confidence * 100)}%</span>
       </div>
       <p class="clause-text">${escapeHtml(clause.clause)}</p>

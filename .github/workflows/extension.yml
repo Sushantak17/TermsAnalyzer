@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'extension/**'
+      - 'frontend/src/ask/**'
       - 'frontend/src/browser/analysis.js'
       - 'frontend/src/browser/document.js'
       - 'frontend/src/browser/inference.worker.js'
@@ -98,6 +99,8 @@ jobs:
           2. Open chrome://extensions in Chrome 120 or newer and enable Developer mode.
           3. Choose Load unpacked and select the folder containing manifest.json.
           4. Open a policy, click the TermsAnalyzer toolbar icon, then choose Analyze This Page.
+
+          Choose **Ask AI** in the side panel to find and review relevant clauses. Questions stay on your device. Select a citation to see its source in **Analyzed text**.
 
           **Update an existing installation** by replacing the contents of the original folder with this release, then pressing Reload on the extension card. Unpacked installations require this manual step.
 

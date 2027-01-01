@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const COLORS = ["#34D399", "#FBBF24", "#F87171"];
+const COLORS = ["#08795D", "#945409", "#be3448"];
 const LABELS = ["Fair", "Pot. Unfair", "Clearly Unfair"];
 
 export default function DonutChart({ summary }) {

@@ -126,3 +126,34 @@ test("reader HTML displays the exact policy text without page navigation or hidd
   await page.getByRole("button", { name: "Document", exact: true }).click();
   await expect(page.locator(".highlight-box")).toHaveText(clause);
 });
+
+test("ask about a document, follow a citation, and start a fresh private chat", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.getByText("View sample report").click();
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  const question = page.getByLabel("Ask a question");
+  const requests = [];
+  page.on("request", r => {
+    if (new URL(r.url()).origin !== new URL(page.url()).origin && !r.url().startsWith("blob:")) requests.push(r.url());
+  });
+  await question.fill("Can they close my account without warning?");
+  await question.press("Enter");
+  await expect(page.locator(".ask-quote").first()).toHaveText(clause);
+  await expect(page.locator(".ask-meta").first()).toContainText("Clause 3");
+  await page.locator(".ask-cite").first().click();
+  await expect(page.locator(".source-match")).toHaveText(clause);
+  await page.getByText("Back to chat").click();
+  await question.fill("Can they sell my data? <img src=x>");
+  await page.getByLabel("Send question").click();
+  await expect(page.locator(".ask-response").last()).toContainText("couldn’t find");
+  await expect(page.locator(".ask-turn")).toHaveCount(2);
+  await expect(page.locator(".ask-log img")).toHaveCount(0);
+  await page.getByText("Clear chat").click();
+  await page.getByText("What are the biggest risks?").click();
+  await expect(page.locator(".ask-cite")).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  expect(requests).toEqual([]);
+  await page.getByText("View sample report").click();
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  await expect(page.locator(".ask-turn")).toHaveCount(0);
+});

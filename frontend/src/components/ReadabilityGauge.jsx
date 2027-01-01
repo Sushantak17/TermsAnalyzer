@@ -21,8 +21,8 @@ export default function ReadabilityGauge({ readability }) {
         <svg width="72" height="72" viewBox="0 0 72 72">
           <defs>
             <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#06B6D4" />
-              <stop offset="100%" stopColor="#14B8A6" />
+              <stop offset="0%" stopColor="#6755d6" />
+              <stop offset="100%" stopColor="#8577df" />
             </linearGradient>
           </defs>
           <circle cx="36" cy="36" r="28" fill="none" stroke="rgba(148,163,184,0.1)" strokeWidth="5" />

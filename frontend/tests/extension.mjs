@@ -82,6 +82,24 @@ try {
     (await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] })).length
   )).toBeGreaterThan(0);
   console.log("Offline inference and retrieval passed");
+  const ask = async question => {
+    await panel.locator(".ask-form input").evaluate((input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+      input.form.requestSubmit();
+    }, question);
+    await expect(panel.locator(".ask-form input")).toBeEnabled({ timeout: 90000 });
+  };
+  await click("#ask-tab");
+  await ask("Can they close my account without warning?");
+  await expect(panel.locator(".ask-quote")).toHaveText(clause);
+  await click(".ask-cite");
+  assert.equal(await panel.locator("#review-text").evaluate(t => t.value.slice(t.selectionStart, t.selectionEnd)), clause);
+  await click("#ask-tab");
+  await ask("What is the weather in Tokyo?");
+  await expect(panel.locator(".ask-response").last()).toContainText("couldn’t find");
+  await click("#report-tab");
+  console.log("Offline questions, source selection and missing evidence passed");
   await click('[data-filter="fair"]');
   await expect(panel.locator(".clause-card")).toHaveCount(0);
   await click('[data-filter="all"]');
@@ -106,8 +124,15 @@ try {
   await other.bringToFront();
   await expect(panel.locator("#page-title")).toHaveText("Privacy", { timeout: 90000 });
   await expect(panel.locator("#review-text")).toHaveValue(secondClause);
+  await click("#ask-tab");
+  await expect(panel.locator(".ask-turn")).toHaveCount(0);
   await page.bringToFront();
   await expect(panel.locator("#page-title")).toHaveText("Test Terms");
+  await click("#ask-tab");
+  await expect(panel.locator(".ask-turn")).toHaveCount(2);
+  await click(".ask-clear");
+  await expect(panel.locator(".ask-turn")).toHaveCount(0);
+  await click("#report-tab");
   await other.goto("about:blank");
   await other.bringToFront();
   await expect(panel.locator("#landing.active")).toBeVisible();

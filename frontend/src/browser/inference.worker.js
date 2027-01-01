@@ -1,3 +1,4 @@
+import { passages, rank } from "../ask/search.js";
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { Tokenizer } from "@huggingface/tokenizers";
@@ -78,9 +79,27 @@ async function analyze(text) {
   return report(text, results, sentences.length);
 }
 
+// Each question worker belongs to just one report and never searches the reference cases.
+let index;
+async function ask({ documents, question, previous }) {
+  const encode = await load("encoder");
+  if (documents) {
+    const vectors = [];
+    for (const [i, text] of documents.entries()) {
+      if (i % 5 === 0) progress(`Indexing clause ${i + 1} of ${documents.length}…`);
+      const windows = [];
+      for (const part of passages(text)) windows.push(await encode(part));
+      vectors.push(windows);
+    }
+    index = { documents, vectors };
+  }
+  progress("Finding relevant clauses…");
+  return rank(question, await encode(question), index.documents, index.vectors, previous);
+}
+
 self.onmessage = async ({ data }) => {
   try {
-    self.postMessage({ result: await analyze(data) });
+    self.postMessage({ result: data?.type === "ask" ? await ask(data) : await analyze(data) });
   } catch (error) {
     self.postMessage({ error: error.message });
   }

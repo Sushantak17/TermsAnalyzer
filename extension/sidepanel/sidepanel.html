@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TermsAnalyzer</title>
   <link rel="stylesheet" href="sidepanel.css">
+  <link rel="stylesheet" href="chat.css">
 </head>
 <body>
   <!-- Header -->
@@ -19,9 +20,13 @@
   <!-- Landing / Analyze View -->
   <section id="landing" class="view active">
     <div class="landing-content">
-      <div class="landing-icon">🔍</div>
-      <h2>Analyze This Page</h2>
-      <p class="landing-desc">Review the visible terms on this page. The models run on your device. No page text or URL is sent to an analysis service.</p>
+      <div class="landing-icon" aria-hidden="true">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M13 3H5v18h14V9l-6-6v6h6M9 12h4m-4 4h6"/>
+        </svg>
+      </div>
+      <h2>Understand the <em>fine print.</em></h2>
+      <p class="landing-desc">Check for risky clauses and ask questions about this page. Analysis stays on your device.</p>
       <button id="analyze-btn" class="btn-primary">
         Analyze This Page
       </button>
@@ -51,6 +56,12 @@
 
   <!-- Results View -->
   <section id="results" class="view">
+    <nav class="report-nav">
+      <button id="report-tab">Report</button>
+      <button id="ask-tab">Ask AI</button>
+    </nav>
+    <div id="chat-host" hidden></div>
+    <div id="report">
     <!-- Risk Banner -->
     <div id="risk-banner" class="risk-banner">
       <span id="risk-label" class="risk-label">Low Risk</span>
@@ -105,7 +116,7 @@
     <!-- Actions -->
     <div class="actions-row">
       <button id="highlight-btn" class="btn-secondary">
-        <span class="btn-icon">🖍️</span> Highlight in Page
+        Highlight in Page
       </button>
       <button id="clear-highlight-btn" class="btn-secondary btn-ghost" style="display:none;">
         <span class="btn-icon">✕</span> Clear
@@ -127,8 +138,9 @@
 
     <!-- Clause List -->
     <div id="clause-list" class="clause-list"></div>
+    </div>
   </section>
 
-  <script src="sidepanel.js"></script>
+  <script type="module" src="sidepanel.js"></script>
 </body>
 </html>

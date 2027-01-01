@@ -48,7 +48,7 @@ export default function ClauseList({ clauses }) {
             {activeTab === "flagged" ? "No flagged clauses found." : "No fair clauses identified."}
           </div>
         ) : (
-          visible.map((c, i) => <ClauseCard key={i} clause={c} index={i + 1} />)
+          visible.map((c, i) => <ClauseCard key={i} clause={c} index={clauses.indexOf(c) + 1} />)
         )}
       </div>
     </div>

@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from "react";
-import { BarChart3, List, Download, Eye } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { BarChart3, List, Download, Eye, MessagesSquare } from "lucide-react";
+import AskDocument from "./AskDocument";
 import RiskBanner from "./RiskBanner";
 import StatGrid from "./StatGrid";
 import DonutChart from "./DonutChart";
@@ -15,11 +16,17 @@ const TABS = [
   { id: "overview", label: "Overview", Icon: BarChart3 },
   { id: "document", label: "Document", Icon: Eye },
   { id: "clauses", label: "Clauses", Icon: List },
+  { id: "ask", label: "Ask AI", Icon: MessagesSquare },
   { id: "export", label: "Export", Icon: Download },
 ];
 
 export default function AnalysisResults({ data }) {
   const [activeTab, setActiveTab] = useState("overview");
+  const [citation, setCitation] = useState(null);
+  const showSource = useCallback(index => {
+    setCitation(index);
+    setActiveTab("document");
+  }, []);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -38,12 +45,13 @@ export default function AnalysisResults({ data }) {
       <div className="results-tabs">
         {TABS.map((tab) => {
           const Icon = tab.Icon;
-          if (tab.id === "document" && !data.raw_text) return null;
+          if ((tab.id === "document" || tab.id === "ask") && !data.raw_text) return null;
           return (
             <button
               key={tab.id}
               className={`results-tab ${activeTab === tab.id ? "active" : ""}`}
-              onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
+              onClick={() => { setCitation(null); setActiveTab(tab.id); }}
             >
               <Icon size={15} />
               {tab.label}
@@ -74,12 +82,15 @@ export default function AnalysisResults({ data }) {
         )}
 
         {activeTab === "document" && data.raw_text && (
-          <HighlightedDoc rawText={data.raw_text} clauses={data.clauses} />
+          <HighlightedDoc rawText={data.raw_text} clauses={data.clauses} citation={citation}
+            onBack={() => setActiveTab("ask")} />
         )}
 
         {activeTab === "clauses" && (
           <ClauseList clauses={data.clauses} />
         )}
+
+        {data.raw_text && <AskDocument clauses={data.clauses} active={activeTab === "ask"} showSource={showSource} />}
 
         {activeTab === "export" && (
           <div className="card fade-in">

@@ -2,12 +2,14 @@ import { useState } from "react";
 import { analyzeText, analyzeUrl, analyzePdf } from "../api/analyze";
 
 export function useAnalyze() {
+  const [reportId, setReportId] = useState(0);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [step, setStep] = useState("");
 
   async function runAnalysis(type, input) {
+    setReportId(id => id + 1);
     setLoading(true);
     setError(null);
     setData(null);
@@ -28,5 +30,5 @@ export function useAnalyze() {
     }
   }
 
-  return { data, loading, error, step, runAnalysis };
+  return { reportId, data, loading, error, step, runAnalysis };
 }

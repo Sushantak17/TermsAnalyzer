@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "TermsAnalyzer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minimum_chrome_version": "120",
-  "description": "Review the current page for potentially unfair terms with on-device Legal-BERT analysis.",
+  "description": "Check terms for risky clauses and ask questions with on-device search and citations.",
   "permissions": ["activeTab", "scripting", "sidePanel"],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self'"

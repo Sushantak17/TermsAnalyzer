@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
 const BARS = [
-  { key: "fair", label: "Fair", color: "#34D399", gradient: "linear-gradient(90deg, #34D399, #6EE7B7)" },
-  { key: "potentially_unfair", label: "Pot. Unfair", color: "#FBBF24", gradient: "linear-gradient(90deg, #FBBF24, #FDE68A)" },
-  { key: "unfair", label: "Unfair", color: "#F87171", gradient: "linear-gradient(90deg, #F87171, #FCA5A5)" },
+  { key: "fair", label: "Fair", color: "#08795D", gradient: "linear-gradient(90deg, #08795D, #30b99a)" },
+  { key: "potentially_unfair", label: "Pot. Unfair", color: "#945409", gradient: "linear-gradient(90deg, #945409, #ecad4b)" },
+  { key: "unfair", label: "Unfair", color: "#be3448", gradient: "linear-gradient(90deg, #be3448, #ed6c7d)" },
 ];
 
 export default function DistributionBars({ summary }) {
