@@ -43,7 +43,7 @@ test("natural risk requests use report flags, while questions with a subject sta
     { label: "potentially_unfair", risk_score: 3, confidence: 0.7 },
   ];
   for (const question of [
-    "any clauses that are risky", "are there any risky clauses?", "Which clauses are risky?",
+    "any clauses that are risky", "are there any risky clauses?", "How many clauses are risky?", "Which clauses are risky?",
     "Show me the red flags here!", "Please highlight high-risk terms.", "anything to watch out for?",
     "Can you tell me which clauses I should be worried about?", "ANY   RIKSY CLAUSES??",
   ]) {

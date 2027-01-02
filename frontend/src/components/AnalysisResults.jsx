@@ -92,7 +92,7 @@ export default function AnalysisResults({ data }) {
           <ClauseList clauses={data.clauses} />
         )}
 
-        {data.raw_text && <AskDocument clauses={data.clauses} active={activeTab === "ask"} showSource={showSource} />}
+        {data.raw_text && <AskDocument report={data} active={activeTab === "ask"} showSource={showSource} />}
 
         {activeTab === "export" && (
           <div className="card fade-in">

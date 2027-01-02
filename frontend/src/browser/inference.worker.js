@@ -1,4 +1,5 @@
 import { passages, search } from "../ask/search.js";
+import { makeReader } from "../ask/reader.js";
 import * as ort from "onnxruntime-web/wasm";
 import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import { Tokenizer } from "@huggingface/tokenizers";
@@ -38,17 +39,22 @@ async function asset(name, label) {
 
 async function load(name) {
   if (loaded.has(name)) return loaded.get(name);
-  progress(name === "classifier" ? "Loading Legal-BERT (110 MB on first use)" : "Loading reference examples and MiniLM (23 MB)");
-  const label = name === "classifier" ? "Legal-BERT" : "MiniLM";
+  const [label, size] = {
+    classifier: ["Legal-BERT", 110], encoder: ["MiniLM", 23], reader: ["answer reader", 34],
+  }[name];
+  progress(`Loading ${label} (${size} MB on first use)`);
   const [config, bytes] = await Promise.all([asset(name + ".json"), asset(name + ".onnx", label)]);
   progress(`Starting ${label}`);
   const tokenizer = new Tokenizer(config, {});
   const session = await ort.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ["wasm"] });
-  const run = async clause => {
+  const tensor = ids => new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]);
+  const run = name === "reader" ? makeReader(tokenizer, async (ids, types) => {
+    const { start, end } = await session.run({ ids: tensor(ids), types: tensor(types) });
+    return { start: start.data, end: end.data };
+  }) : async clause => {
     const { ids } = tokenizer.encode(clause);
     if (ids.length > 256) ids.splice(255, ids.length - 256);
-    const input = new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]);
-    const result = await session.run({ ids: input });
+    const result = await session.run({ ids: tensor(ids) });
     return result.output.data;
   };
   loaded.set(name, run);
@@ -94,7 +100,11 @@ async function ask({ documents, question, previous }) {
     index = { documents, vectors };
   }
   progress("Finding relevant clauses…");
-  return search(question, encode, index.documents, index.vectors, previous);
+  return search(question, encode, index.documents, index.vectors, previous, async () => {
+    const read = await load("reader");
+    progress("Checking the answer against the document…");
+    return read;
+  });
 }
 
 self.onmessage = async ({ data }) => {

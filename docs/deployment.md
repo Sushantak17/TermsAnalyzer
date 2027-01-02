@@ -44,9 +44,15 @@ The [manifest](../extension/manifest.json) sets the major and minor versions. Th
 ## Update the models
 
 1. [Export and evaluate](development.md#compare-a-new-export) the trained model and reference index.
-2. Package the six runtime files from `frontend/public/models/` into a versioned tarball. Put the files at the archive root.
+2. Package the six original classifier, encoder and reference files from `frontend/public/models/` into a versioned tarball. Put the files at the archive root.
 3. Publish a model release. Leave it marked as **non-latest** so the stable Chrome download link still points to an extension release.
 4. Update the release URL and SHA-256 digest in [fetch-models.sh](../scripts/fetch-models.sh). Regenerate the [sample report](../frontend/src/browser/sample.json) and test the web app and extension with the new assets.
+
+### Update the answer reader
+
+The [export script](../scripts/export_reader.py) uses the pinned deepset checkpoint with the same ONNX export dependencies as the classifier. Run `python scripts/export_reader.py` and package `reader.json`, `reader.onnx` and [reader-NOTICE.txt](../frontend/public/reader-NOTICE.txt) at the archive root. Keep the attribution with every distribution.
+
+For local verification, put the candidate archive at `output/reader/terms-reader-v1.tar.gz`. Pin its SHA-256 in the fetch script and test both builds. Before pushing the code to main, publish the checked archive as a **non-latest** GitHub release under `browser-reader-v1`. Use a new version and digest for subsequent releases.
 
 ## Uptime and notifications
 

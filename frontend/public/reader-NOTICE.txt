@@ -1,0 +1,5 @@
+Question-answering model by deepset
+https://huggingface.co/deepset/minilm-uncased-squad2/tree/934656cdda79824eabf503ed56e15c01ddbdbe3f
+Licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+TermsAnalyzer converted the model to ONNX with dynamic 8-bit weight quantization and exported its tokenizer for local inference.

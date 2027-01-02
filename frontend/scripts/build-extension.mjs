@@ -64,9 +64,10 @@ for (const name of ["highlights.css", "service-worker.js", "sidepanel/sidepanel.
   "icons/icon-48.png", "icons/icon-128.png"]) {
   await cp(resolve(src, name), resolve(out, name));
 }
+await cp(resolve("public/reader-NOTICE.txt"), resolve(out, "reader-NOTICE.txt"));
 await mkdir(resolve(out, "models"));
 for (const name of ["classifier.onnx", "classifier.json", "encoder.onnx", "encoder.json",
-  "cases.json", "vectors.bin"]) {
+  "cases.json", "vectors.bin", "reader.json", "reader.onnx"]) {
   await cp(resolve("public/models", name), resolve(out, "models", name));
 }
 await writeFile(resolve(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");

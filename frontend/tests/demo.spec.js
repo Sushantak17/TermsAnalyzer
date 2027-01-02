@@ -221,3 +221,40 @@ test("automatically recover if the OpenAI reader returns an empty loading page",
   await expect(page.locator(".results .analysis-note")).toContainText("Formatting changes");
   expect(formats).toEqual(["html", undefined]);
 });
+
+test("extract answers on device and cite short unclassified lines", async ({ page }) => {
+  const short = "Appeals are due in 30 days.";
+  await page.locator("textarea").fill("All disputes shall be resolved exclusively by binding arbitration in California. " + short);
+  await page.getByText("Analyze Document").click();
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  const field = page.getByLabel("Ask a question");
+  const ask = async question => {
+    await field.fill(question);
+    await field.press("Enter");
+    await expect(field).toBeEnabled();
+    return page.locator(".ask-turn").last();
+  };
+  const where = await ask("Which state handles disputes?");
+  await expect(where.locator(".ask-answer")).toHaveText("California");
+  await page.context().setOffline(true);
+  const deadline = await ask("How long do I have to appeal?");
+  await expect(deadline.locator(".ask-answer")).toHaveText("30 days");
+  await expect(deadline.locator(".ask-meta").first()).toContainText("Unrated");
+  await deadline.locator(".ask-cite").first().click();
+  await expect(page.locator(".source-match")).toHaveText(short);
+  await page.getByText("Back to chat").click();
+  const missing = await ask("What is the capital of France?");
+  await expect(missing.locator(".ask-answer")).toHaveCount(0);
+  await expect(missing.locator(".ask-response")).toContainText("couldn’t find");
+  await page.context().setOffline(false);
+});
+
+test("reader download failure preserves semantic citations", async ({ page }) => {
+  await page.route("**/models/reader.onnx", route => route.abort());
+  await page.getByText("View sample report").click();
+  await page.getByRole("button", { name: "Ask AI" }).click();
+  await page.getByRole("button", { name: "Where are disputes resolved?" }).click();
+  await expect(page.locator(".ask-response")).toContainText("reader is unavailable");
+  await expect(page.locator(".ask-quote").first()).toContainText("California");
+  await expect(page.locator(".ask-answer")).toHaveCount(0);
+});

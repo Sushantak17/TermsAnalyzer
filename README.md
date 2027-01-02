@@ -14,10 +14,10 @@ Before you click “I agree,” you might want to know who can use your data or 
 
 1. **Bring a document.** Paste English text, upload a PDF with selectable text or enter a public HTTPS link. Select **Analyze Document**.
 2. **Start with the flags.** The overview shows the risk breakdown and reading level. Open **Clauses** to filter the list, or **Document** to read a clause alongside the surrounding text.
-3. **Ask a question.** Try *“Can I get a copy of my data?”* or *“What are the biggest risks?”* Answers quote the document. If a search comes up empty, double-check the original policy.
+3. **Ask a question.** Try *“Can I get a copy of my data?”* or *“What are the biggest risks?”* For a specific detail, ask *“Where are disputes resolved?”* The sample highlights **California** in the original sentence. Check the full passage for exceptions. If the reader is unsure, you may see related text or no match.
 4. **Keep a copy.** Select **Export → Download PDF Report** to save the summary, scores, clauses and reference examples. Once the analysis is ready, you can export it offline.
 
-The sample opens immediately. The first time you analyze your own document, your browser may download about 150 MB of models and supporting files. The app accepts up to 100,000 characters of text and PDFs up to 20 MB. Scanned pages need OCR first.
+The sample opens immediately. The first time you analyze your own document, your browser may download about 150 MB of models and supporting files. The first detailed question can add about 34 MB for the on-device reader. The app accepts up to 100,000 characters of text and PDFs up to 20 MB. Scanned pages need OCR first.
 
 > [!IMPORTANT]
 > **Use Paste Text for private documents.** On the public demo, pasted text, uploaded PDFs and questions stay on your device. For public links, the app tries the website first. If that fails, it automatically sends eligible URLs to [Jina Reader](https://jina.ai/reader/) to retrieve the text. Never enter a private or signed link. [How URL import works](docs/development.md#public-url-import)
@@ -40,7 +40,7 @@ The two percentages answer different questions. Neither tells you the chance of 
 2. In Chrome 120 or newer, open `chrome://extensions`, enable **Developer mode** and choose **Load unpacked**. Select the folder containing `manifest.json`.
 3. Open a policy, click the purple **TermsAnalyzer** icon in the toolbar or Extensions menu, then select **Analyze This Page**. Use **Highlight in Page** to see flagged clauses as you read.
 
-The extension reads the page you grant access to and runs the models locally. It works offline on a loaded page. The download is about 90 MB and uses about 150 MB once unpacked.
+The extension reads the page you grant access to and runs the models locally. It works offline on a loaded page. The download is about 114 MB and uses about 185 MB once unpacked.
 
 <details>
 <summary><strong>Switching tabs, comparing results and updating the extension</strong></summary>
@@ -58,6 +58,7 @@ The [React app](frontend/src/) and [Chrome extension](extension/) share the same
 
 - **Legal-BERT** classifies each clause as Fair, Potentially Unfair or Clearly Unfair.
 - **MiniLM** finds reference examples for flagged clauses. **Ask AI** uses it to search the document you’re reading and link you to the relevant passages.
+- **[deepset’s MiniLM reader](https://huggingface.co/deepset/minilm-uncased-squad2)** selects possible answers from the text. The [model notice](frontend/public/reader-NOTICE.txt) covers the quantized ONNX conversion.
 - **GitHub Actions** tests the app in Chromium, Firefox and WebKit, then publishes the same build to GitHub Pages and Hugging Face. A separate workflow tests and releases the Chrome extension.
 
 ### Model validation

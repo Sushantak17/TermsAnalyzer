@@ -6,6 +6,7 @@ on:
     paths:
       - 'extension/**'
       - 'frontend/src/ask/**'
+      - 'frontend/public/reader-NOTICE.txt'
       - 'frontend/src/browser/analysis.js'
       - 'frontend/src/browser/document.js'
       - 'frontend/src/browser/inference.worker.js'
@@ -93,7 +94,7 @@ jobs:
           tag="chrome-v$VERSION"
           sha256sum -c TermsAnalyzer-Chrome.zip.sha256
           cat > notes.md <<'NOTES'
-          **Download TermsAnalyzer-Chrome.zip** from Assets. It includes the browser models and runtime (about 90 MB). No Python service, API key or model download is required.
+          **Download TermsAnalyzer-Chrome.zip** from Assets. It includes the browser models and runtime (about 114 MB). No Python service, API key or model download is required.
 
           1. Extract the ZIP to a permanent folder.
           2. Open chrome://extensions in Chrome 120 or newer and enable Developer mode.
@@ -102,7 +103,7 @@ jobs:
 
           The light panel has **Overview**, **Document**, **Clauses** and **Ask AI**. Select **Pin report** to keep the current analysis visible across tabs. **Use current tab** returns to separate per-tab reports. Keep the panel open to retain them.
 
-          Choose **Ask AI** in the side panel to find and review relevant clauses. Questions stay on your device. Select a citation to see its source in **Analyzed text**.
+          Choose **Ask AI** in the side panel to find relevant passages and highlight possible answers. Questions stay on your device. Select a citation to see its source in **Analyzed text**.
 
           **Update an existing installation** by replacing the contents of the original folder with this release, then pressing Reload on the extension card. Unpacked installations require this manual step.
 

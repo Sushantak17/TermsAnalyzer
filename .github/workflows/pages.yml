@@ -116,6 +116,9 @@ jobs:
           grep -q 'src="/TermsAnalyzer/assets/' space/index.html
           test -s space/TermsAnalyzer/models/classifier.onnx
           test -s space/TermsAnalyzer/models/encoder.onnx
+          test -s space/TermsAnalyzer/models/reader.onnx
+          test -s space/TermsAnalyzer/models/reader.json
+          test -s space/TermsAnalyzer/reader-NOTICE.txt
           cat > space/README.md <<EOF
           ---
           title: TermsAnalyzer
@@ -131,7 +134,7 @@ jobs:
 
           This Space mirrors the [GitHub Pages demo](https://sushantak17.github.io/TermsAnalyzer/) from [the tested commit](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA).
           Choose **View sample report** for an instant example. The first analysis downloads up to 150 MB.
-          Select **Ask AI** to search the analyzed clauses and open numbered citations. Questions stay on your device.
+          Select **Ask AI** to search the document. Detailed questions may download a 34 MB [on-device reader](https://huggingface.co/deepset/minilm-uncased-squad2) by deepset ([conversion and license](TermsAnalyzer/reader-NOTICE.txt)). Questions stay on your device.
           Pasted text and PDFs stay in your browser. Use public HTTPS links only.
           If direct access fails, eligible URLs automatically go to [Jina Reader](https://jina.ai/reader/) for extraction. For private documents, use **Paste Text**.
 

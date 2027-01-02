@@ -65,6 +65,9 @@ export function prepareQuery(question) {
   }
   const requested = actions.filter(([pattern]) => pattern.test(text));
   for (const [, hint] of requested) hints.push(hint);
+  if (/\bwhere\b/.test(text) && /\b(?:arbitrat\w*|disput\w*|court\w*)\b/.test(text)) {
+    hints.push("hearing location court venue county");
+  }
   if (requested.length) {
     // "Sell or share" may be addressed in separate parts of the policy.
     const alternatives = /\bor\b/.test(text);

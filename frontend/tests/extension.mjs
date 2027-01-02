@@ -110,6 +110,9 @@ try {
   await expect(panel.locator(".ask-response")).toContainText("flagged 1 of 1");
   await expect(panel.locator(".ask-quote")).toHaveText(clause);
   await click(".ask-clear");
+  await ask("When can they terminate my account?");
+  await expect(panel.locator(".ask-answer")).toContainText("any time");
+  await click(".ask-clear");
   await ask("Can they kick me off?");
   await expect(panel.locator(".ask-quote")).toHaveText(clause);
   await click(".ask-cite");

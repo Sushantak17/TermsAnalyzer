@@ -33,3 +33,6 @@
   .ask-form input { font-size:14px; }
   .ask .ask-cite { padding:10px; }
 }
+.ask-risk.unrated { color:#53576d; background:#eeeef6; }
+.ask-quote.ask-evidence { display:block; overflow:visible; }
+.ask-answer { background:#fff0b8; color:#342c16; font-weight:650; border-radius:3px; }

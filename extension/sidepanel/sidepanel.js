@@ -307,7 +307,7 @@ function cite(index) {
   const review = document.getElementById('review');
   const text = document.getElementById('review-text');
   const { clauses, raw_text } = source.result;
-  const { start, end } = locateClauses(raw_text, clauses)[index];
+  const { start, end } = typeof index === 'number' ? locateClauses(raw_text, clauses)[index] : index;
   source.cited = true;
   document.getElementById('back-chat').hidden = false;
   switchView('document-view');
@@ -318,7 +318,7 @@ function cite(index) {
 }
 
 function renderResults(data, pageTitle) {
-  source.chat ??= createChat(data.clauses, () =>
+  source.chat ??= createChat(data, () =>
     new Worker(chrome.runtime.getURL('worker.js'), { type: 'module' }), cite);
   document.getElementById('chat-host').append(source.chat.root);
   switchView(source.view);

@@ -56,6 +56,10 @@ The browser runs quantized ONNX models in a web worker. For each flag, MiniLM co
 
 **Ask AI** searches the current document. It compares your wording with the clauses and can also search a version with common policy terms. For example, “kick me off” can match “terminate your account.” It checks the topic, ranks passages by similarity and word overlap and returns up to three quotations. Asking for “Clause 3” looks up the original clause number. General questions like “Any clauses that are risky?” use the report’s flags directly. Questions about a particular subject, such as refunds, search for that subject. The first semantic question builds an index, which the worker releases after two idle minutes. **Clear chat** or starting a fresh report clears the conversation.
 
+For factual questions, the [reader](../frontend/src/ask/reader.js) checks up to six matching windows. It compares the best answer span with the no-answer score, then maps the selected tokens back to the source. These scores are heuristics. They do not measure correctness. The answer is highlighted inside its passage so you can read conditions and exceptions. Yes/no questions keep the full quotation. If the reader is unavailable, semantic search still works.
+
+Unscored text between or after clauses is searchable as **Unrated**. This preserves short lines without changing the classifier’s counts. Simple follow-ups such as “How long?” stay within the previous top citation. Search cannot reliably combine multiple clauses, reason through every exception or recover text that never made it into the import.
+
 Use a recent browser with WebAssembly SIMD and `Intl.Segmenter`. Available memory can limit the size of a document a device can process.
 
 ## Train and run the Python pipeline

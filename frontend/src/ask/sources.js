@@ -16,3 +16,25 @@ export function locateClauses(raw, clauses) {
     return { start: offsets[start], end: offsets[cursor] };
   });
 }
+
+// Classification can skip a short line (e.g. a deadline). Keep those ranges
+// searchable without changing the report's clause numbering or risk counts.
+export function searchableSources(raw, clauses) {
+  const ranges = locateClauses(raw, clauses);
+  const sources = clauses.map((item, index) => ({ ...item, range: ranges[index] }));
+  function gap(start, end) {
+    const part = raw.slice(start, end);
+    const clause = part.trim();
+    if (!clause) return;
+    start += part.indexOf(clause);
+    sources.push({ clause, range: { start, end: start + clause.length } });
+  }
+  let cursor = 0;
+  for (const range of ranges) {
+    if (!range) continue;
+    gap(cursor, range.start);
+    cursor = range.end;
+  }
+  gap(cursor, raw.length);
+  return sources;
+}

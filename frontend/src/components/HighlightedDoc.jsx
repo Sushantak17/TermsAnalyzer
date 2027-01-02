@@ -17,12 +17,23 @@ export default function HighlightedDoc({ rawText, clauses, citation, onBack }) {
   // Treat imported content as plain text, including any embedded HTML.
   const highlighted = [];
   const ranges = locateClauses(rawText, clauses);
+  const extra = citation !== null && typeof citation === "object";
   let cursor = 0;
+  function appendGap(end) {
+    if (extra && citation.start >= cursor && citation.end <= end) {
+      highlighted.push(rawText.slice(cursor, citation.start),
+        <mark key={citation.start} tabIndex={-1} ref={target} className="source-match">
+          {rawText.slice(citation.start, citation.end)}
+        </mark>);
+      cursor = citation.end;
+    }
+    highlighted.push(rawText.slice(cursor, end));
+  }
   for (const [index, item] of clauses.entries()) {
     if (!ranges[index]) continue;
     const { start, end } = ranges[index];
     const quote = rawText.slice(start, end);
-    highlighted.push(rawText.slice(cursor, start));
+    appendGap(start);
     highlighted.push(index === citation ?
       <mark key={start} tabIndex={-1} ref={target} className="source-match">{quote}</mark>
       : item.label === "fair" ? quote : (
@@ -30,13 +41,13 @@ export default function HighlightedDoc({ rawText, clauses, citation, onBack }) {
     ));
     cursor = end;
   }
-  highlighted.push(rawText.slice(cursor));
+  appendGap(rawText.length);
 
   return (
     <div className="card fade-up">
       <div className="section-title">
         <span className="section-icon"><HighlightIcon /></span>
-        {citation === null ? "Document Highlighting" : <>Clause {citation + 1}
+        {citation === null ? "Document Highlighting" : <>{extra ? "Document text" : `Clause ${citation + 1}`}
           <button className="back-chat" onClick={onBack}>Back to chat</button></>}
       </div>
       <div className="highlight-box" style={{ whiteSpace: "pre-wrap" }}>{highlighted}</div>

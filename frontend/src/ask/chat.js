@@ -1,4 +1,5 @@
 import { quickAnswer } from "./search.js";
+import { searchableSources } from "./sources.js";
 
 const labels = { fair: "Fair", potentially_unfair: "Potentially unfair", unfair: "Unfair" };
 function element(tag, cls, text) {
@@ -9,19 +10,20 @@ function element(tag, cls, text) {
 }
 
 // Shared UI for the website and extension. All user and policy strings are text nodes.
-export function createChat(clauses, makeWorker, showSource) {
+export function createChat({ clauses, raw_text }, makeWorker, showSource) {
+  const sources = searchableSources(raw_text, clauses);
   const root = document.createElement("section");
   root.className = "ask";
   root.innerHTML = `
     <div class="ask-head"><h2>Ask your document</h2><button class="ask-clear" hidden>Clear chat</button></div>
-    <p class="ask-info">Find answers in the original clauses. Questions stay on this device.</p>
+    <p class="ask-info">Ask about the text, then open a citation to check the wording. Questions stay on this device.</p>
     <div class="ask-log" role="log" aria-label="Questions and answers"></div>
     <div class="ask-prompts"></div>
     <form class="ask-form">
       <input type="text" autocomplete="off" maxlength="400" aria-label="Ask a question" placeholder="Ask a question about these terms…" required>
       <button aria-label="Send question" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
     </form>
-    <p class="ask-foot">MiniLM searches the analyzed clauses. Check the source before relying on a match.</p>`;
+    <p class="ask-foot">A highlighted answer can miss conditions or exceptions. Read the full passage.</p>`;
   const log = root.querySelector(".ask-log");
   const prompts = root.querySelector(".ask-prompts");
   const form = root.querySelector("form");
@@ -50,17 +52,26 @@ export function createChat(clauses, makeWorker, showSource) {
     turn.append(element("p", "ask-question", question), response);
     log.append(turn);
     log.scrollTop = log.scrollHeight;
-    function finish({ message, indices }) {
+    function finish({ message, indices, highlight }) {
       response.textContent = message;
       previous = indices[0];
       for (const index of indices) {
-        const item = clauses[index];
+        const item = sources[index];
         const citation = element("button", "ask-cite", "");
-        const meta = element("span", "ask-meta", `Clause ${index + 1} ↗`);
-        meta.append(element("span", "ask-risk " + item.label, labels[item.label]));
-        citation.append(meta, element("q", "ask-quote", item.clause));
-        citation.title = "Show clause " + (index + 1) + " in the document";
-        citation.onclick = () => showSource(index);
+        const name = item.label ? `Clause ${index + 1}` : "Document text";
+        const meta = element("span", "ask-meta", name + (item.range ? " ↗" : ""));
+        meta.append(element("span", "ask-risk " + (item.label || "unrated"), labels[item.label] || "Unrated"));
+        const quote = element("q", "ask-quote", item.clause);
+        if (highlight && index === indices[0]) {
+          const { start, end } = highlight;
+          quote.classList.add("ask-evidence");
+          quote.replaceChildren(item.clause.slice(0, start),
+            element("mark", "ask-answer", item.clause.slice(start, end)), item.clause.slice(end));
+        }
+        citation.append(meta, quote);
+        citation.disabled = !item.range;
+        citation.title = item.range ? "Show " + name + " in the document" : "Source position unavailable";
+        citation.onclick = () => showSource(item.label ? index : item.range);
         turn.append(citation);
       }
       log.scrollTop = turn.offsetTop;
@@ -78,13 +89,13 @@ export function createChat(clauses, makeWorker, showSource) {
       update();
     }
     try {
-      const documents = worker ? undefined : clauses.map(c => c.clause);
+      const documents = worker ? undefined : sources.map(c => c.clause);
       worker ??= makeWorker();
       worker.onerror = failed;
       worker.onmessage = ({ data }) => {
         if (data.error) return failed();
         if (data.message) {
-          response.textContent = data.message.replace("reference examples and ", "");
+          response.textContent = data.message;
           return;
         }
         finish(data.result);
@@ -114,6 +125,7 @@ export function createChat(clauses, makeWorker, showSource) {
   };
   const suggestions = [
     "What are the biggest risks?",
+    "Where are disputes resolved?",
     "Can they terminate my account?",
     "Can I get a copy of my data?",
   ];
